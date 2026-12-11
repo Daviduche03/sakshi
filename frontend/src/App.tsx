@@ -11,6 +11,9 @@ const CODE_LABEL: Record<string, string> = {
   SHARED_FUNDER: 'Shared funder', COORDINATED_EXIT: 'Coordinated exit',
   EARLY_BUNDLE: 'Early bundle', LIQUIDITY_DRAIN: 'Liquidity drain',
   CONCENTRATION: 'Concentration', PNL_SKEW: 'Clustered profits',
+  PROFIT_CONCENTRATION: 'Concentrated early profits',
+  SINGLE_WHALE_EXIT: 'Single-whale exit', SLOW_DRIP_EXIT: 'Slow-drip exit',
+  FANOUT_FUNDER: 'Shared-service funding',
   FRESH_FUNDED: 'Fresh-funded', WASH_PATTERN: 'Wash pattern',
 };
 

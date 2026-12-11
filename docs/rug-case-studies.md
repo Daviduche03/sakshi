@@ -469,3 +469,23 @@ Honest summary: the skeleton (evidence-required findings, raw storage, agent tra
 15. Off-chain layer: promoter-post timestamps (manual/API), KOL label registry + payment detection, published-tokenomics capture — the input several celebrity cases turn on; without it, mark promotion-timing tripwires unknowable rather than faking them.
 
 **Re-weighting direction:** demote `SHARED_FUNDER`/`COORDINATED_EXIT` as currently defined; promote merged concentration, genesis allocation, LP custody/extraction, and standalone profit concentration. Keep the ≥40 feed threshold only after recalibrating on these cases plus healthy controls (TREMP-style survivors, legit graduations) — the next research step after implementing P0/P1.
+
+---
+
+## 12. Live calibration run (11 Dec 2026, CoinGecko key wired)
+
+First live investigations against the updated code (P0 implemented same day, see below). Case IDs in DB: ANSEM `a4d41998…`, TREMP `5c26b3a6…`.
+
+**Plan-tier observations (this key):** `top_traders?traders=max` returned 50 ✓; `top_holders?holders=max` returned **10** (docs say max 40 on Solana — observed cap on this key/plan is 10, so concentration is a 10-holder lower bound here); trades cursor pagination worked (**904 trades** ingested for ANSEM across 3 pages); top-holders/traders/OHLCV all OK. Tool calls per run: 9 (budget 15), all logged.
+
+**Top-holders address question — RESOLVED:** CoinGecko holder `address` values are **owner wallets** (System-Program-owned accounts), except pool accounts which appear with label `LP` and the AMM program as owner. Verified live on ANSEM: #1 holder (`7oU9nR9V…`, 49.23%) is a system-owned wallet — on-chain evidence favours Bitquery's "holding wallet" reading over Dune's "pool reserve" for that address. TRACE now excludes the top pool, *all* known pools for the mint, and any `LP`-labelled row from concentration.
+
+**$ANSEM (documented rug-pattern case) → score 15, only `CONCENTRATION`.** Measured: top-9 non-pool holders 57.6%, largest 49.2%. Everything else missed, exactly as fleet E predicted (genesis allocation by transfer, 1-wallet creation buy, token-transfer funding links, bot-dominated PnL). Exit panel modelled correctly (pumpswap, $500→$497, $10k→$9,665). Healthily, no false wash fire on 904 real trades.
+
+**TREMP (control) → score 0, no hits.** 20 fetched trades (thin pool), rank-1 holder is the LP pool (excluded), remaining concentration below thresholds, wash guards (≥50-trade minimum for round-trip) correctly silent. Correct `closed_no_pattern`.
+
+**Bug found by calibration:** for wallets with >6,000 signatures the RPC funding trace hit its page cap and labelled a *later* inbound transfer as the first funder (and cached it permanently). Fixed same day: truncated histories now report funder **unknown** with a `truncated_history` raw record; the mislabelled cached rows were cleared and the case re-run verified. Fresh wallets (the watcher target) have short histories and are unaffected.
+
+**Funding coverage honesty:** on these two aged tokens only 2/117 traced wallets have a resolved funder — the rest are heavy-history truncations, no-inbound-SOL wallets, or public-RPC **429s** (recorded per-wallet in the trace, never cached, retried next run; first ANSEM run took 86s of RPC tracing). A private RPC URL (e.g. Helius RPC endpoint) would materially improve coverage; fresh-pool cases should fare far better than these aged ones.
+
+**P0 implemented and smoke-verified** (`api/scripts/smoke-signals.ts`, 2 scenarios): `ROUND_TRIP_WASH` + `DISTRIBUTED_WASH` replacing the top-3-only test (top-3 kept behind a ≥100-trade guard), `PROFIT_CONCENTRATION` standalone, `SINGLE_WHALE_EXIT`, `SLOW_DRIP_EXIT`, `FANOUT_FUNDER` (excluded shared-service funders now reported instead of silently dropped), pool-type guard on `LIQUIDITY_DRAIN` inference, LP/other-pool holder exclusion. New weights: PROFIT_CONCENTRATION 15, SINGLE_WHALE_EXIT 15, SLOW_DRIP_EXIT 15, FANOUT_FUNDER 5. P1 items (mint-anchored epochs, genesis allocation, LP custody/events, cadence escalation, creator history) remain scheduled — ANSEM's 15 confirms why: the damaging allocation was a creation-tx transfer no current signal ingests.

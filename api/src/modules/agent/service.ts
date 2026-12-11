@@ -117,8 +117,12 @@ const HUMAN: Record<string, string> = {
   LIQUIDITY_DRAIN: 'liquidity drain',
   CONCENTRATION: 'concentrated holders',
   PNL_SKEW: 'clustered profits',
+  PROFIT_CONCENTRATION: 'concentrated early profits',
+  SINGLE_WHALE_EXIT: 'single-wallet exit',
+  SLOW_DRIP_EXIT: 'slow-drip exit',
   FRESH_FUNDED: 'freshly funded wallets',
-  WASH_PATTERN: 'concentrated volume',
+  WASH_PATTERN: 'wash trading pattern',
+  FANOUT_FUNDER: 'shared-service funding',
 };
 
 export async function investigateCase(caseId: string) {
@@ -248,14 +252,21 @@ export async function investigateCase(caseId: string) {
     .where(eq(poolSnapshots.poolAddress, poolAddress)).orderBy(asc(poolSnapshots.takenAt));
 
   // --- Signals + record (evidence required) ---
-  const holdersNonPool = holders.filter((h) => h.address !== poolAddress);
+  // Exclude every known pool (top pool + other pools) and LP-labelled pool
+  // accounts — live probe (Dec 2026) showed other pools appear in top_holders
+  // with label "LP" while owner wallets are System-Program accounts.
+  const poolAddrSet = new Set(tok.pools.map((p) => p.poolAddress));
+  const holdersNonPool = holders.filter(
+    (h) => h.address !== poolAddress && !poolAddrSet.has(h.address) && !/^LP$/i.test(h.label ?? ''),
+  );
   const hits = await budget.run('runSignals', { mint, trades: allTrades.length, holders: holders.length, traders: traders.length }, async () =>
     runSignals({
       mint, poolAddress, poolCreatedAt,
       trades: allTrades.map((t) => ({ wallet: t.wallet, kind: t.kind, volumeUsd: num(t.volumeUsd), blockTime: t.blockTime, txHash: t.txHash })),
       holders: holdersNonPool.map((h) => ({ wallet: h.address, pctSupply: h.pctSupply, valueUsd: h.valueUsd, label: h.label })),
       traders: traders.map((t) => ({ wallet: t.address, realizedPnlUsd: t.realizedPnlUsd, totalBuyUsd: t.totalBuyUsd })),
-      funding, snapshots: snaps.map((s) => ({ takenAt: s.takenAt, reserveUsd: num(s.reserveUsd) })),
+      funding, dex: pool.dex,
+      snapshots: snaps.map((s) => ({ takenAt: s.takenAt, reserveUsd: num(s.reserveUsd), priceUsd: num(s.priceUsd) })),
       candles, frequentFunders, earlyBuyers,
     }));
 

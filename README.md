@@ -25,10 +25,14 @@ Submission deadline: **15 Dec 2026, 23:59 UTC** (Tuesday evening Lagos time is t
 5. **Trace funding** — up to 10 wallets, one hop, via **Solana RPC fallback**
    (`getSignaturesForAddress` → oldest tx → first inbound SOL transfer). Cached permanently.
    Helius `/funded-by` is paid-plan only, hence the fallback.
-6. **Cluster + signals** — code groups wallets by immediate funder and runs 8 deterministic
+6. **Cluster + signals** — code groups wallets by immediate funder and runs deterministic
    rules: `EARLY_BUNDLE`, `SHARED_FUNDER`, `FRESH_FUNDED`, `CONCENTRATION`,
-   `COORDINATED_EXIT`, `LIQUIDITY_DRAIN`, `PNL_SKEW`, `WASH_PATTERN`.
+   `COORDINATED_EXIT`, `LIQUIDITY_DRAIN`, `PNL_SKEW`, `PROFIT_CONCENTRATION`,
+   `SINGLE_WHALE_EXIT`, `SLOW_DRIP_EXIT`, `FANOUT_FUNDER`, and `WASH_PATTERN`
+   (round-trip fleets + distributed wash + concentrated share).
    Score = sum of weights capped at 100; a case reaches the feed ("flagged") at ≥ 40.
+   Thresholds were recalibrated against 15+ documented rugs — see
+   [docs/rug-case-studies.md](docs/rug-case-studies.md), incl. the live run (§12).
 7. **Record** — `recordFinding` refuses any finding with **zero evidence rows**.
    Observed and inferred text are stored as separate, labelled findings.
 8. **Re-check** — flagged cases are re-investigated each watcher cycle, which is how
@@ -44,13 +48,19 @@ per run, ≤10 wallets traced, one funding hop, 3 retries per CoinGecko call.
 - Funding shows the **immediate** funder, not an ultimate owner — a shared funder is
   not proof of shared control. Funders that funded ≥15 wallets in our DB, or labelled
   exchange/shared-service funders, are excluded from `SHARED_FUNDER` (false clusters).
-- Top holders/traders are Beta; holders cap at 40 on Solana, so concentration is a lower bound.
-- Trades are the last 300/24h on lower plans (more with Analyst cursor pagination),
-  so very active pools may miss their earliest trades — `EARLY_BUNDLE` evidence shows exactly which trades support it.
+- Top holders/traders are Beta; holders cap at 40 on Solana (observed: 10 returned on
+  the current key despite `holders=max`), so concentration is a lower bound.
+- Trades are the last 300/24h on lower plans (more with Analyst cursor pagination —
+  verified live: 904 trades ingested for one case), so very active pools may still
+  miss their earliest trades — `EARLY_BUNDLE` evidence shows exactly which trades support it.
 - Entry points above the token's top pool; exit exposure covers constant-product pools only.
-- Whether top-holders `address` is an owner wallet vs token account is still to be
-  verified against live data once the key is wired (raw responses are stored, so this
-  can be checked and reprocessed without refetching).
+- Top-holders `address` **verified live (Dec 2026)**: owner wallets (System-Program
+  accounts), with pool accounts appearing labelled `LP` — all known pools and
+  `LP`-labelled rows are excluded from concentration.
+- Funding resolution is weakest on aged/heavy wallets: histories over ~6,000
+  signatures report funder *unknown* (never a guessed later transfer), and public
+  RPC rate limits (429) are recorded per wallet and retried next run. A private RPC
+  URL improves coverage; fresh watcher pools are the easy case.
 
 ## Stack
 

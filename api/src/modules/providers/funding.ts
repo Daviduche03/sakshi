@@ -93,6 +93,18 @@ export async function getWalletFundingRpc(address: string): Promise<FundingResul
       truncated, raw: { reason: 'no_signatures', address },
     };
   }
+  if (truncated) {
+    // History longer than our page cap: the oldest signature we scanned is
+    // NOT the wallet's first. Returning a funder from this window would
+    // mislabel a later transfer as the first funding (found live on $ANSEM,
+    // Dec 2026). Report unknown instead — fresh wallets, our target, have
+    // short histories and never truncate.
+    return {
+      fundedBy: null, fundedAmountSol: null, fundedAt: null, signature: null,
+      truncated: true,
+      raw: { reason: 'truncated_history', address, scannedFromSignature: signatures[0]?.signature ?? null, scannedCount: signatures.length },
+    };
+  }
   // Walk from the oldest tx forward until an inbound SOL transfer to this wallet.
   const probe = signatures.slice(0, 25);
   for (const s of probe) {
