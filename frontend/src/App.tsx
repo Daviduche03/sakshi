@@ -150,10 +150,10 @@ export default function App() {
               </Card>
             </div>
 
-            <div className="mx-auto mt-6 w-full max-w-5xl overflow-hidden rounded-xl bg-sidebar ring-1 ring-sidebar-border">
+            <div className="mx-auto mt-6 w-full max-w-4xl overflow-hidden rounded-xl bg-sidebar ring-1 ring-sidebar-border">
               <div className="flex items-center gap-3 border-b border-sidebar-border/60 px-4 py-2.5 text-xs text-muted-foreground">
                 <span className="w-16 shrink-0">Type</span>
-                <span className="min-w-0 flex-1">Investigation</span>
+                <span className="w-64 shrink-0">Investigation</span>
                 <span className="w-44 shrink-0 text-right">Score / Status</span>
                 <span className="w-36 shrink-0 text-right">Updated</span>
               </div>
@@ -166,7 +166,7 @@ export default function App() {
                   <span className="w-16 shrink-0">
                     <Badge variant={r.type === 'Case' ? 'outline' : 'secondary'}>{r.type}</Badge>
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.name}</span>
+                  <span className="w-64 shrink-0 truncate text-sm font-medium">{r.name}</span>
                   <span className="w-44 shrink-0 truncate text-right text-sm text-muted-foreground">{r.detail}</span>
                   <span className="w-36 shrink-0 text-right text-sm text-muted-foreground">{fmtTime(r.at)}</span>
                 </button>
