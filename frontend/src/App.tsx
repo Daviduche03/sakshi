@@ -51,7 +51,7 @@ export default function App() {
               Data by Coingecko API
             </span>
           </header>
-          <div className="px-4 pt-10">
+          <div className="px-4 pt-40">
             <form
               className="relative mx-auto w-full max-w-3xl"
               onSubmit={(e) => e.preventDefault()}
