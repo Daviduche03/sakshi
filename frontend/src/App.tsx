@@ -1,10 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+interface CaseRow {
+  id: string; status: string; score: number; openedAt: string; updatedAt: string;
+  codes: string[]; token: { symbol: string | null; mint: string };
+}
+interface TraceRow { id: string; kind: string; input: string; title: string | null; createdAt: string }
 import ChatPanel from './components/ChatPanel';
 import Snowfall from './components/Snowfall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { FolderSearchIcon, SearchIcon, UserSearchIcon, WaypointsIcon } from 'lucide-react';
+import { FolderSearchIcon, SearchIcon, WaypointsIcon, ZapIcon } from 'lucide-react';
+import { fmtTime, short } from '@/lib/api';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppSidebar, type SidebarView } from '@/components/app-sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -25,6 +34,34 @@ const VIEW_LABELS: Record<SidebarView, string> = {
 export default function App() {
   const [chatOpen, setChatOpen] = useState(true);
   const [query, setQuery] = useState('');
+  const [cases, setCases] = useState<CaseRow[]>([]);
+  const [traces, setTraces] = useState<TraceRow[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const [cRes, tRes] = await Promise.all([
+          fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          fetch('/api/traces').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]);
+        if (!alive) return;
+        if (cRes?.cases) setCases(cRes.cases);
+        if (tRes?.traces) setTraces(tRes.traces);
+      } catch {}
+    };
+    load();
+    const iv = setInterval(load, 30_000);
+    return () => { alive = false; clearInterval(iv); };
+  }, []);
+
+  const flaggedCount = cases.filter((c) => c.status === 'flagged').length;
+  const investigatingCount = cases.filter((c) => c.status === 'investigating').length;
+  const signalsCount = cases.reduce((s, c) => s + (c.codes?.length ?? 0), 0);
+  const recentRows = [
+    ...cases.map((c) => ({ type: 'Case' as const, id: c.id, name: c.token.symbol ?? short(c.token.mint), detail: `${c.score} · ${c.status.replaceAll('_', ' ')}`, at: c.updatedAt, view: 'cases' as SidebarView })),
+    ...traces.map((tr) => ({ type: 'Trace' as const, id: tr.id, name: tr.title ?? short(tr.input), detail: tr.kind, at: tr.createdAt, view: 'traces' as SidebarView })),
+  ].sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 8);
   const [view, setView] = useState<SidebarView>('overview');
 
   return (
@@ -76,33 +113,74 @@ export default function App() {
               </Button>
             </form>
             <div className="mx-auto mt-10 grid w-full max-w-5xl gap-4 md:grid-cols-3">
-              <Card className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent" onClick={() => setView('cases')}>
+              <Card className="bg-sidebar" onClick={() => setView('cases')}>
                 <CardHeader>
-                  <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <FolderSearchIcon className="size-4" />
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Rug cases</span>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                      <FolderSearchIcon className="size-4" />
+                    </div>
                   </div>
-                  <CardTitle>Investigate a token</CardTitle>
-                  <CardDescription>Full rug case: signals, wallet graph, and an evidence trail for every claim.</CardDescription>
+                  <div className="text-3xl font-semibold">{cases.length}</div>
+                  <CardDescription>{flaggedCount} flagged · {investigatingCount} investigating</CardDescription>
                 </CardHeader>
               </Card>
-              <Card className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent" onClick={() => setView('traces')}>
+              <Card className="bg-sidebar" onClick={() => setView('cases')}>
                 <CardHeader>
-                  <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <WaypointsIcon className="size-4" />
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Signals triggered</span>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                      <ZapIcon className="size-4" />
+                    </div>
                   </div>
-                  <CardTitle>Trace a transaction</CardTitle>
-                  <CardDescription>Paste a signature and follow the money hop by hop, Zach-style.</CardDescription>
+                  <div className="text-3xl font-semibold">{signalsCount}</div>
+                  <CardDescription>Across all investigated cases</CardDescription>
                 </CardHeader>
               </Card>
-              <Card className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent" onClick={() => setView('actors')}>
+              <Card className="bg-sidebar" onClick={() => setView('traces')}>
                 <CardHeader>
-                  <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                    <UserSearchIcon className="size-4" />
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Zach traces</span>
+                    <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                      <WaypointsIcon className="size-4" />
+                    </div>
                   </div>
-                  <CardTitle>Profile a wallet</CardTitle>
-                  <CardDescription>Who funded it, who it links to, and every case it appears in.</CardDescription>
+                  <div className="text-3xl font-semibold">{traces.length}</div>
+                  <CardDescription>Transactions & wallets traced</CardDescription>
                 </CardHeader>
               </Card>
+            </div>
+
+            <div className="mx-auto mt-6 w-full max-w-5xl">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[90px]">Type</TableHead>
+                    <TableHead>Investigation</TableHead>
+                    <TableHead>Score / Status</TableHead>
+                    <TableHead className="text-right">Updated</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recentRows.map((r) => (
+                    <TableRow key={`${r.type}-${r.id}`} className="cursor-pointer" onClick={() => setView(r.view)}>
+                      <TableCell>
+                        <Badge variant={r.type === 'Case' ? 'outline' : 'secondary'}>{r.type}</Badge>
+                      </TableCell>
+                      <TableCell className="font-medium">{r.name}</TableCell>
+                      <TableCell className="text-muted-foreground">{r.detail}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">{fmtTime(r.at)}</TableCell>
+                    </TableRow>
+                  ))}
+                  {recentRows.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-muted-foreground">
+                        No investigations yet — run one from the input above.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
             </div>
           </div>
         </SidebarInset>
