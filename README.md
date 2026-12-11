@@ -90,7 +90,7 @@ Monorepo (npm workspaces):
 | App | What |
 |---|---|
 | `api` | Express + TypeScript API, watcher, agent runtime, Drizzle/PostgreSQL |
-| `frontend` | Vite + React UI (React Flow wallet graph, custom SVG timeline) |
+| `frontend` | Vite 7 + React 19, Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (`radix-nova`, `@/components/ui`) — React Flow wallet graph, custom SVG timeline |
 
 Layout mirrors the Runmesh TS apps: `api/src/main.ts` (entry/shutdown) +
 `app.ts` + `routes.ts`, shared `api/src/core/{config,log,db,http}`, and domain

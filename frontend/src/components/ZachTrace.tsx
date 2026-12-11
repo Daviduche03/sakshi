@@ -3,6 +3,9 @@ import {
   api, fmtTime, short,
   type TraceRunSummary, type TxTraceReport, type WalletProfileReport,
 } from '../lib/api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const SAMPLE_SIG = '4zzkLcEYtdvBy4w9fbZfGK4PUWbcayjrAUWo93Jc6aJBdRqdmhV9FLWEe4f9z6Fx3HiLTXHmRNCKngGAgQyx7KuP';
 const txUrl = (s: string) => `https://solscan.io/tx/${s}`;
@@ -59,13 +62,13 @@ export default function ZachTrace({ onOpenCase }: { onOpenCase: (id: string) => 
           withdrawal) is never asserted.
         </p>
         <div className="row">
-          <input value={sig} onChange={(e) => setSig(e.target.value)} placeholder="Transaction signature"
-            aria-label="Transaction signature"
+          <Input value={sig} onChange={(e) => setSig(e.target.value)} placeholder="Transaction signature"
+            aria-label="Transaction signature" className="flex-1"
             onKeyDown={(e) => e.key === 'Enter' && sig.trim() && runTx(sig.trim())} />
-          <button disabled={!!busy || !sig.trim()} onClick={() => runTx(sig.trim())}>Trace transaction</button>
-          <button className="secondary" disabled={!!busy} onClick={() => { setSig(SAMPLE_SIG); runTx(SAMPLE_SIG); }}>
+          <Button disabled={!!busy || !sig.trim()} onClick={() => runTx(sig.trim())}>Trace transaction</Button>
+          <Button variant="secondary" disabled={!!busy} onClick={() => { setSig(SAMPLE_SIG); runTx(SAMPLE_SIG); }}>
             Try documented $ZACHXBT withdrawal
-          </button>
+          </Button>
         </div>
         <p className="muted small">Sample: the 340 SOL withdrawal documented in our case research (Jan 2025). Top extractor should be the wallet that received it.</p>
       </section>
@@ -74,10 +77,10 @@ export default function ZachTrace({ onOpenCase }: { onOpenCase: (id: string) => 
         <h2>Actor lookup — who is this wallet linked to?</h2>
         <p className="muted">Balance, first funder, top tokens, and every wallet/case TRACE has linked to this address so far (cross-case memory grows as cases are opened).</p>
         <div className="row">
-          <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="Wallet address"
-            aria-label="Wallet address"
+          <Input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="Wallet address"
+            aria-label="Wallet address" className="flex-1"
             onKeyDown={(e) => e.key === 'Enter' && wallet.trim() && runWallet(wallet.trim())} />
-          <button disabled={!!busy || !wallet.trim()} onClick={() => runWallet(wallet.trim())}>Profile wallet</button>
+          <Button disabled={!!busy || !wallet.trim()} onClick={() => runWallet(wallet.trim())}>Profile wallet</Button>
         </div>
       </section>
 
@@ -106,7 +109,7 @@ export default function ZachTrace({ onOpenCase }: { onOpenCase: (id: string) => 
 }
 
 function EndpointChip({ kind }: { kind: string | null | undefined }) {
-  return <span className="chip chip-ev">{kind ?? 'unknown'}</span>;
+  return <Badge variant="outline">{kind ?? 'unknown'}</Badge>;
 }
 
 function TxReport({ report }: { report: TxTraceReport }) {

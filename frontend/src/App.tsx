@@ -7,6 +7,9 @@ import Timeline from './components/Timeline';
 import WalletGraph from './components/WalletGraph';
 import ExitPanel from './components/ExitPanel';
 import ZachTrace from './components/ZachTrace';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const CODE_LABEL: Record<string, string> = {
   SHARED_FUNDER: 'Shared funder', COORDINATED_EXIT: 'Coordinated exit',
@@ -101,8 +104,8 @@ export default function App() {
           <span className="tagline">Your own on-chain investigator: it spots coordinated rugs while they happen, and follows suspicious money hop by hop — evidence, not guesses.</span>
         </div>
         <nav className="tabs" aria-label="Views">
-          <button className={`tab${view === 'feed' ? ' tab-active' : ''}`} onClick={() => setView('feed')}>Rug cases</button>
-          <button className={`tab${view === 'zach' ? ' tab-active' : ''}`} onClick={() => setView('zach')}>Zach mode</button>
+          <Button size="sm" variant={view === 'feed' ? 'default' : 'outline'} onClick={() => setView('feed')}>Rug cases</Button>
+          <Button size="sm" variant={view === 'zach' ? 'default' : 'outline'} onClick={() => setView('zach')}>Zach mode</Button>
         </nav>
         <span className="attr-badge">Data by Coingecko API</span>
       </header>
@@ -125,14 +128,15 @@ export default function App() {
             <h2>Check a token</h2>
             <p className="muted">Paste any Solana mint. TRACE opens a full case: market data, early buyers, wallet funding, signals — each finding linked to evidence.</p>
             <div className="row">
-              <input
+              <Input
                 value={mint} onChange={(e) => setMint(e.target.value)}
                 placeholder="Solana token mint address"
                 onKeyDown={(e) => e.key === 'Enter' && openCaseOnDemand()}
                 aria-label="Solana token mint"
+                className="flex-1"
               />
-              <button onClick={openCaseOnDemand} disabled={!!busy || !mint.trim()}>Open case</button>
-              <button className="secondary" onClick={runWatcher} disabled={!!busy}>Run watcher cycle</button>
+              <Button onClick={openCaseOnDemand} disabled={!!busy || !mint.trim()}>Open case</Button>
+              <Button variant="secondary" onClick={runWatcher} disabled={!!busy}>Run watcher cycle</Button>
             </div>
             <p className="muted small">The watcher also runs unattended every 5 minutes, opening cases on new pools by itself.</p>
           </section>
@@ -153,7 +157,7 @@ export default function App() {
                   <div className="headline">{c.headline ?? c.status}</div>
                   <div className="chips">
                     {c.codes.map((code) => <span key={code} className="chip">{CODE_LABEL[code] ?? code}</span>)}
-                    <span className={`chip chip-status-${c.status}`}>{c.status.replaceAll('_', ' ')}</span>
+                    <Badge variant={c.status === 'flagged' ? 'destructive' : 'outline'}>{c.status.replaceAll('_', ' ')}</Badge>
                   </div>
                   <div className="muted small">
                     {fmtTime(c.openedAt)} · {c.openedBy === 'agent' ? 'opened by agent' : 'opened by you'} · {c.findingCount} findings
@@ -165,7 +169,7 @@ export default function App() {
         </main>
       ) : detail ? (
         <main>
-          <button className="linklike" onClick={() => setSelected(null)}>← Back to feed</button>
+          <Button variant="link" size="sm" onClick={() => setSelected(null)}>← Back to feed</Button>
           <section className="case-head">
             <div>
               <h1>{detail.token.symbol ?? 'Token'} <span className="muted mono">{short(detail.token.mint)}</span></h1>
