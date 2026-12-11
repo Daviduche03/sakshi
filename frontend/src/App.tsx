@@ -66,7 +66,7 @@ export default function App() {
               />
               <Button
                 type="submit"
-                className="absolute top-1/2 right-2 h-10 -translate-y-1/2 rounded-full px-5"
+                className="absolute top-1/2 right-2 h-10 -translate-y-1/2 rounded-full bg-[#38bdf8] px-5 text-[#04222f] hover:bg-[#38bdf8]/90"
                 disabled={!query.trim()}
               >
                 Investigate
