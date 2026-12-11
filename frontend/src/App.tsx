@@ -10,6 +10,13 @@ import ZachTrace from './components/ZachTrace';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AppSidebar, type TraceView } from '@/components/app-sidebar';
+import {
+  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Separator } from '@/components/ui/separator';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 const CODE_LABEL: Record<string, string> = {
   SHARED_FUNDER: 'Shared funder', COORDINATED_EXIT: 'Coordinated exit',
@@ -96,19 +103,38 @@ export default function App() {
     }
   }
 
+  const flaggedCount = cases.filter((c) => c.status === 'flagged').length;
+  const investigatingCount = cases.filter((c) => c.status === 'investigating').length;
+  const navigate = (v: TraceView) => { setView(v); if (v === 'feed') setSelected(null); };
+
   return (
-    <div className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo">TRACE</span>
-          <span className="tagline">Your own on-chain investigator: it spots coordinated rugs while they happen, and follows suspicious money hop by hop — evidence, not guesses.</span>
-        </div>
-        <nav className="tabs" aria-label="Views">
-          <Button size="sm" variant={view === 'feed' ? 'default' : 'outline'} onClick={() => setView('feed')}>Rug cases</Button>
-          <Button size="sm" variant={view === 'zach' ? 'default' : 'outline'} onClick={() => setView('zach')}>Zach mode</Button>
-        </nav>
-        <span className="attr-badge">Data by Coingecko API</span>
-      </header>
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar
+          view={view}
+          onNavigate={navigate}
+          flaggedCount={flaggedCount}
+          investigatingCount={investigatingCount}
+          totalCount={cases.length}
+        />
+        <SidebarInset>
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 h-4" />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); navigate('feed'); }}>TRACE</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>{view === 'zach' ? 'Zach mode' : selected && detail ? (detail.token.symbol ?? 'Case') : 'Rug cases'}</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <span className="attr-badge ml-auto">Data by Coingecko API</span>
+          </header>
+          <div className="mx-auto w-full max-w-6xl px-5 pb-10">
 
       {apiKeyMissing && (
         <div className="banner banner-warn">
@@ -267,7 +293,10 @@ export default function App() {
         <span>Data by Coingecko API · Funding traced via Solana RPC (immediate funder only)</span>
         <span>Automated findings need human review — they describe wallets and transactions, never people.</span>
       </footer>
-    </div>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
 
