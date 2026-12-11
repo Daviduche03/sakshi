@@ -74,7 +74,7 @@ export default function ChatPanel({
 
       <div className="flex flex-wrap gap-2 px-3 pb-2">
         {SUGGESTIONS.map((s) => (
-          <Button key={s} variant="outline" size="sm" className="h-9 border-transparent px-3 text-sm" onClick={() => send(s)}>
+          <Button key={s} variant="secondary" size="sm" className="h-9 rounded-full border-0 px-3 text-sm" onClick={() => send(s)}>
             {s}
           </Button>
         ))}
@@ -95,7 +95,7 @@ export default function ChatPanel({
           aria-label="Chat message"
           className="h-11 min-w-0 flex-1 rounded-full border-0 text-sm focus-visible:ring-0"
         />
-        <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full" disabled={!draft.trim()} aria-label="Send message">
+        <Button type="submit" size="icon" className="size-11 shrink-0 rounded-full bg-[#38bdf8] text-[#04222f] hover:bg-[#38bdf8]/90" disabled={!draft.trim()} aria-label="Send message">
           <SendHorizonalIcon />
         </Button>
       </form>
