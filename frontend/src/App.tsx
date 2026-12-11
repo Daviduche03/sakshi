@@ -3,7 +3,8 @@ import ChatPanel from './components/ChatPanel';
 import Snowfall from './components/Snowfall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { SearchIcon } from 'lucide-react';
+import { FolderSearchIcon, SearchIcon, UserSearchIcon, WaypointsIcon } from 'lucide-react';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppSidebar, type SidebarView } from '@/components/app-sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -74,6 +75,35 @@ export default function App() {
                 Investigate
               </Button>
             </form>
+            <div className="mx-auto mt-10 grid w-full max-w-5xl gap-4 md:grid-cols-3">
+              <Card className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent" onClick={() => setView('cases')}>
+                <CardHeader>
+                  <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                    <FolderSearchIcon className="size-4" />
+                  </div>
+                  <CardTitle>Investigate a token</CardTitle>
+                  <CardDescription>Full rug case: signals, wallet graph, and an evidence trail for every claim.</CardDescription>
+                </CardHeader>
+              </Card>
+              <Card className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent" onClick={() => setView('traces')}>
+                <CardHeader>
+                  <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                    <WaypointsIcon className="size-4" />
+                  </div>
+                  <CardTitle>Trace a transaction</CardTitle>
+                  <CardDescription>Paste a signature and follow the money hop by hop, Zach-style.</CardDescription>
+                </CardHeader>
+              </Card>
+              <Card className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent" onClick={() => setView('actors')}>
+                <CardHeader>
+                  <div className="mb-1 flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                    <UserSearchIcon className="size-4" />
+                  </div>
+                  <CardTitle>Profile a wallet</CardTitle>
+                  <CardDescription>Who funded it, who it links to, and every case it appears in.</CardDescription>
+                </CardHeader>
+              </Card>
+            </div>
           </div>
         </SidebarInset>
         {chatOpen && <ChatPanel contextLabel="TRACE" onClose={() => setChatOpen(false)} />}
