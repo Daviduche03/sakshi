@@ -58,15 +58,21 @@ Monorepo (npm workspaces):
 
 | App | What |
 |---|---|
-| `apps/api` | Express + TypeScript API, watcher, agent runtime, Drizzle/PostgreSQL |
-| `apps/web` | Vite + React UI (React Flow wallet graph, custom SVG timeline) |
+| `api` | Express + TypeScript API, watcher, agent runtime, Drizzle/PostgreSQL |
+| `frontend` | Vite + React UI (React Flow wallet graph, custom SVG timeline) |
+
+Layout mirrors the Runmesh TS apps: `api/src/main.ts` (entry/shutdown) +
+`app.ts` + `routes.ts`, shared `api/src/core/{config,log,db,http}`, and domain
+modules under `api/src/modules/<name>/{index,routes,service,repository,types}.ts`
+(`cases`, `agent`, `providers`, `watcher`, `system`). Frontend lives in
+`frontend/src/{App.tsx, components/, lib/}`. Standalone scripts in `api/scripts/`.
 
 PostgreSQL (Docker, port **5434** on this machine — 5432/5433 are taken by other
 projects here) is the only store; the wallet graph is a query grouped by `funded_by`.
 Raw CoinGecko/RPC responses are stored beside every normalized record.
 
 Data model: `tokens`, `pool_snapshots`, `trades`, `wallets`, `wallet_activity`,
-`cases`, `findings`, `evidence`, `agent_tool_calls` — see `apps/api/src/db/schema.ts`.
+`cases`, `findings`, `evidence`, `agent_tool_calls` — see `api/src/core/db/schema.ts`.
 Add-ons vs the draft schema: `tokens.name`, pool composition columns on
 `pool_snapshots` (for exit exposure), `findings.inference`.
 
@@ -76,16 +82,16 @@ Add-ons vs the draft schema: `tokens.name`, pool composition columns on
 cp .env.example .env        # then paste your CoinGecko Pro/Analyst key into .env
 npm install                  # root workspaces (or per-app --prefix)
 docker compose up -d postgres
-npm --prefix apps/api run db:migrate
-npm --prefix apps/api run dev     # API on :3001
-npm --prefix apps/web run dev     # web on :5174 (proxies /api → :3001)
+npm --prefix api run db:migrate
+npm --prefix api run dev     # API on :3001
+npm --prefix frontend run dev     # web on :5174 (proxies /api → :3001)
 ```
 
 Unattended watcher (start Sunday, leave running so real cases accumulate):
 
 ```bash
-npm --prefix apps/api run watcher   # one cycle every WATCH_INTERVAL_MS (default 5 min)
-# or: ENABLE_WATCHER=1 npm --prefix apps/api run dev
+npm --prefix api run watcher   # one cycle every WATCH_INTERVAL_MS (default 5 min)
+# or: ENABLE_WATCHER=1 npm --prefix api run dev
 ```
 
 Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_*`).
@@ -107,9 +113,9 @@ Every screen showing CoinGecko-derived values carries **“Data by Coingecko API
 ## Verify
 
 ```bash
-npm --prefix apps/api run typecheck
-npm --prefix apps/web run typecheck && npm --prefix apps/web run build
-npx --prefix apps/api tsx apps/api/scripts/smoke-signals.ts   # synthetic rug: all 8 signals, score 100, every hit evidenced
+npm --prefix api run typecheck
+npm --prefix frontend run typecheck && npm --prefix frontend run build
+npx --prefix api tsx api/scripts/smoke-signals.ts   # synthetic rug: all 8 signals, score 100, every hit evidenced
 ```
 
 ## Build plan vs status

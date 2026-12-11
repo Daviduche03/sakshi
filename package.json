@@ -2,12 +2,15 @@
   "name": "trace",
   "private": true,
   "version": "0.1.0",
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "api",
+    "frontend"
+  ],
   "scripts": {
-    "dev:api": "npm --prefix apps/api run dev",
-    "dev:web": "npm --prefix apps/web run dev",
+    "dev:api": "npm --prefix api run dev",
+    "dev:web": "npm --prefix frontend run dev",
     "db:up": "docker compose up -d postgres",
-    "db:generate": "npm --prefix apps/api run db:generate",
-    "db:migrate": "npm --prefix apps/api run db:migrate"
+    "db:generate": "npm --prefix api run db:generate",
+    "db:migrate": "npm --prefix api run db:migrate"
   }
 }

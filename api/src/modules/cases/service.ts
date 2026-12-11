@@ -1,0 +1,136 @@
+import { eq, inArray } from 'drizzle-orm';
+import { db } from '../../core/db/client.js';
+import { walletActivity, wallets } from '../../core/db/schema.js';
+import { getOhlcv, num } from '../providers/coingecko.js';
+import { exitForMint } from '../providers/exit.js';
+import {
+  countFindings,
+  findingCodes,
+  findCaseById,
+  findTokenByMint,
+  listCasesWithTokens,
+  listFindingsWithEvidence,
+  listSnapshotSeries,
+  listTrace,
+} from './repository.js';
+import type { CaseListItem } from './types.js';
+
+export async function buildGraph(mint: string, poolAddress: string) {
+  const acts = await db.select().from(walletActivity).where(eq(walletActivity.tokenMint, mint));
+  const byWallet = new Map<string, { roles: Set<string>; pctSupply: number | null; realizedPnlUsd: number | null }>();
+  for (const a of acts) {
+    const cur = byWallet.get(a.wallet) ?? { roles: new Set(), pctSupply: null, realizedPnlUsd: null };
+    cur.roles.add(a.role);
+    if (a.role === 'top_holder') cur.pctSupply = num(a.pctSupply);
+    if (a.realizedPnlUsd !== null) cur.realizedPnlUsd = num(a.realizedPnlUsd);
+    byWallet.set(a.wallet, cur);
+  }
+  const addrs = [...byWallet.keys()];
+  const frows = addrs.length
+    ? await db.select().from(wallets).where(inArray(wallets.address, addrs))
+    : [];
+  const fundingBy = new Map(frows.map((r) => [r.address, r]));
+  const nodes: any[] = [];
+  const edges: any[] = [];
+  const funders = new Set<string>();
+  for (const [w, info] of byWallet) {
+    nodes.push({
+      id: w, address: w, role: [...info.roles].join('+') || 'wallet',
+      pctSupply: info.pctSupply, realizedPnlUsd: info.realizedPnlUsd,
+      fundedBy: fundingBy.get(w)?.fundedBy ?? null,
+      label: 'wallet',
+    });
+    const fb = fundingBy.get(w)?.fundedBy;
+    if (fb) { funders.add(fb); edges.push({ from: fb, to: w, fundedAt: fundingBy.get(w)?.fundedAt ?? null }); }
+  }
+  for (const f of funders) {
+    if (!byWallet.has(f)) nodes.push({ id: f, address: f, role: 'funder', pctSupply: null, realizedPnlUsd: null, fundedBy: null, label: 'funder' });
+  }
+  const clustersMap = new Map<string, { wallets: string[]; supplyPct: number }>();
+  for (const e of edges) {
+    const cur = clustersMap.get(e.from) ?? { wallets: [], supplyPct: 0 };
+    cur.wallets.push(e.to);
+    cur.supplyPct += byWallet.get(e.to)?.pctSupply ?? 0;
+    clustersMap.set(e.from, cur);
+  }
+  return {
+    nodes, edges,
+    clusters: [...clustersMap.entries()].map(([funder, c]) => ({
+      funder, wallets: c.wallets.length, supplyPct: Number(c.supplyPct.toFixed(2)),
+      size: c.wallets.length >= 3,
+    })),
+    poolAddress,
+    note: 'Edges are immediate first SOL funder (one hop). A shared funder is not proof of a shared owner.',
+  };
+}
+
+export async function listCases(opts: {
+  status?: string;
+  minScore?: number;
+} = {}): Promise<CaseListItem[]> {
+  let rows = await listCasesWithTokens(100);
+  if (opts.status) rows = rows.filter((r) => r.c.status === opts.status);
+  if (opts.minScore !== undefined) rows = rows.filter((r) => r.c.score >= (opts.minScore as number));
+  const out: CaseListItem[] = [];
+  for (const r of rows) {
+    const codes = await findingCodes(r.c.id);
+    out.push({
+      id: r.c.id, status: r.c.status, score: r.c.score, headline: r.c.headline,
+      summary: r.c.summary, openedBy: r.c.openedBy, openedAt: r.c.openedAt, updatedAt: r.c.updatedAt,
+      token: {
+        mint: r.t.mint, symbol: r.t.symbol, name: r.t.name,
+        poolAddress: r.t.poolAddress, poolCreatedAt: r.t.poolCreatedAt,
+      },
+      codes, findingCount: await countFindings(r.c.id),
+    });
+  }
+  return out;
+}
+
+export async function getCaseDetail(caseId: string) {
+  const row = await findCaseById(caseId);
+  if (!row) return null;
+  const tok = await findTokenByMint(row.tokenMint);
+  if (!tok) return null;
+  const withEvidence = await listFindingsWithEvidence(row.id);
+  const snaps = await listSnapshotSeries(tok.poolAddress);
+  const peak = snaps.length ? Math.max(...snaps.map((s) => num(s.reserveUsd) ?? 0)) : null;
+  let timeline: unknown[] = [];
+  let timelineError: string | null = null;
+  try {
+    const r = await getOhlcv(tok.poolAddress, 'minute', 1);
+    timeline = r.candles;
+  } catch (e) {
+    timelineError = e instanceof Error ? e.message : String(e);
+  }
+  let exit: unknown = null;
+  let exitError: string | null = null;
+  try {
+    exit = await exitForMint(row.tokenMint, peak);
+  } catch (e) {
+    exitError = e instanceof Error ? e.message : String(e);
+  }
+  const graph = await buildGraph(row.tokenMint, tok.poolAddress);
+  const earlyWindow = tok.poolCreatedAt
+    ? {
+        start: tok.poolCreatedAt,
+        end: new Date(+tok.poolCreatedAt + 10_000),
+        wallets: [...new Set(withEvidence.flatMap((f: any) =>
+          f.code === 'EARLY_BUNDLE' ? f.evidence.map((e: any) => e.ref) : []))],
+      }
+    : null;
+  return {
+    case: row, token: tok, findings: withEvidence, graph, timeline, timelineError,
+    snapshots: snaps, peakReserveUsd: peak, exit, exitError, earlyWindow,
+    attribution: 'Data by Coingecko API',
+  };
+}
+
+export async function getCaseTrace(caseId: string) {
+  const row = await findCaseById(caseId);
+  if (!row) return null;
+  const rows = await listTrace(row.id);
+  return { caseId: row.id, status: row.status, toolCalls: rows };
+}
+
+
