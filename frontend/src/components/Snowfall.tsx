@@ -33,11 +33,11 @@ export default function Snowfall() {
     const spawn = (initial: boolean): Flake => ({
       x: Math.random() * w,
       y: initial ? Math.random() * h : -6,
-      r: 0.4 + Math.random() * 1.2,
+      r: 0.3 + Math.random() * 0.7,
       speed: 0.35 + Math.random() * 1.1,
       drift: 0.4 + Math.random() * 1.2,
       phase: Math.random() * Math.PI * 2,
-      opacity: 0.35 + Math.random() * 0.6,
+      opacity: 0.18 + Math.random() * 0.35,
     });
 
     const resize = () => {
@@ -46,7 +46,7 @@ export default function Snowfall() {
       h = Math.max(1, rect.height);
       canvas.width = w;
       canvas.height = h;
-      const count = Math.min(170, Math.max(60, Math.floor(w / 9)));
+      const count = Math.min(80, Math.max(30, Math.floor(w / 22)));
       flakes = Array.from({ length: count }, () => spawn(true));
     };
 
