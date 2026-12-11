@@ -51,23 +51,22 @@ export default function App() {
               Data by Coingecko API
             </span>
           </header>
-          <div className="px-4 pt-4">
+          <div className="px-4 pt-10">
             <form
-              className="relative mx-auto w-full max-w-2xl"
+              className="relative mx-auto w-full max-w-3xl"
               onSubmit={(e) => e.preventDefault()}
             >
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Paste a mint, wallet, or transaction signature — or type to ask…"
                 aria-label="Investigate a mint, wallet, or transaction"
-                className="h-11 rounded-full pr-28 pl-11"
+                className="h-14 rounded-full pr-36 pl-12 text-base"
               />
               <Button
                 type="submit"
-                size="sm"
-                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full"
+                className="absolute top-1/2 right-2 h-10 -translate-y-1/2 rounded-full px-5"
                 disabled={!query.trim()}
               >
                 Investigate
