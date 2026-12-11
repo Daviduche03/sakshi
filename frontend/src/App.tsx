@@ -8,6 +8,15 @@ import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
+const VIEW_LABELS: Record<SidebarView, string> = {
+  overview: 'Overview',
+  cases: 'Rug Cases',
+  traces: 'Traces',
+  actors: 'Actors',
+  watcher: 'Watcher',
+  saved: 'Saved',
+};
+
 export default function App() {
   const [chatOpen, setChatOpen] = useState(true);
   const [view, setView] = useState<SidebarView>('overview');
@@ -24,11 +33,11 @@ export default function App() {
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem className="hidden md:block">
-                    <BreadcrumbLink href="#">Build Your Application</BreadcrumbLink>
+                    <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setView('overview'); }}>TRACE</BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator className="hidden md:block" />
                   <BreadcrumbItem>
-                    <BreadcrumbPage>Data Fetching</BreadcrumbPage>
+                    <BreadcrumbPage>{VIEW_LABELS[view]}</BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
