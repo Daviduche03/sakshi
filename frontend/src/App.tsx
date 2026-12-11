@@ -42,8 +42,8 @@ export default function App() {
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
-            <span className="ml-auto mr-4 hidden items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-neutral-900 lg:inline-flex">
-              <img src="/coingecko.ico" alt="CoinGecko logo" className="size-4" />
+            <span className="ml-auto mr-4 hidden items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-neutral-900 lg:inline-flex">
+              <img src="/coingecko.ico" alt="CoinGecko logo" className="size-5" />
               Data by Coingecko API
             </span>
           </header>
