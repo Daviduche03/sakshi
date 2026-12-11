@@ -157,6 +157,21 @@ export const evidence = pgTable('evidence', {
     .notNull(),
 });
 
+export const traceRuns = pgTable(
+  'trace_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    kind: text('kind').notNull(), // transaction | wallet
+    input: text('input').notNull(), // signature or wallet address
+    title: text('title'),
+    report: jsonb('report').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('trace_runs_created').on(t.createdAt)],
+);
+
 export const agentToolCalls = pgTable('agent_tool_calls', {
   id: uuid('id').defaultRandom().primaryKey(),
   caseId: uuid('case_id')

@@ -50,6 +50,27 @@ export interface CaseDetail {
 }
 export interface ToolCall { id: string; tool: string; input: any; output: any; ms: number | null; error: string | null; createdAt: string }
 
+export interface ClassifiedAccount { address: string; kind: string; ownerProgram: string | null; tokenOwner: string | null; tokenMint: string | null }
+export interface TxTraceReport {
+  kind: 'transaction'; signature: string; slot: number | null; blockTime: string | null; feePayer: string | null;
+  summary: { totalSolExtracted: number; topExtractor: { address: string; solDelta: number } | null; topSource: { address: string; solDelta: number } | null; tokenMintsMoved: string[] };
+  solGainers: { address: string; solDelta: number; endpoint: ClassifiedAccount | null }[];
+  solLosers: { address: string; solDelta: number; endpoint: ClassifiedAccount | null }[];
+  tokenMovers: { mint: string; from: string; to: string; deltaUi: number }[];
+  parsedTransfers: { kind: string; source: string; destination: string; amountSol?: number; amountUi?: number; mint?: string }[];
+  forwardHops: { fromWallet: string; signature: string; blockTime: string | null; edges: { to: string; endpoint: ClassifiedAccount | null; solAmount: number | null; tokenAmount: number | null; mint: string | null }[]; error?: string }[];
+  forwardErrors: string[]; method: string; generatedAt: string;
+}
+export interface WalletProfileReport {
+  kind: 'wallet'; address: string; existsOnChain: boolean; solBalance: number | null;
+  funding: { fundedBy: string | null; fundedAt: string | null; amountSol: number | null; truncated: boolean; source: string } | null;
+  topTokenBalances: { mint: string; amountUi: number }[];
+  dbLinks: { fundedByMe: string[]; siblingsViaFunder: string[]; cases: { caseId: string; tokenMint: string; symbol: string | null; score: number; status: string; roles: string[] }[] };
+  recentSignatures: { signature: string; blockTime: string | null; err: boolean }[];
+  generatedAt: string;
+}
+export interface TraceRunSummary { id: string; kind: string; input: string; title: string | null; createdAt: string }
+
 export const api = {
   cases: () => req<{ cases: FeedCase[] }>('/api/cases'),
   caseDetail: (id: string) => req<CaseDetail>(`/api/cases/${id}`),
@@ -57,6 +78,10 @@ export const api = {
   openCase: (mint: string) => req<any>('/api/cases', { method: 'POST', body: JSON.stringify({ mint }) }),
   exit: (mint: string) => req<ExitData & { mint: string }>(`/api/exit?mint=${encodeURIComponent(mint)}`),
   runWatcher: () => req<any>('/api/watcher/run', { method: 'POST', body: '{}' }),
+  traceTransaction: (signature: string) => req<{ id: string; report: TxTraceReport }>('/api/trace/transaction', { method: 'POST', body: JSON.stringify({ signature }) }),
+  traceWallet: (address: string) => req<{ id: string; report: WalletProfileReport }>('/api/trace/wallet', { method: 'POST', body: JSON.stringify({ address }) }),
+  traces: () => req<{ traces: TraceRunSummary[] }>('/api/traces'),
+  traceById: (id: string) => req<{ id: string; kind: string; input: string; title: string | null; report: TxTraceReport | WalletProfileReport; createdAt: string }>(`/api/trace/${id}`),
   health: () => req<{ ok: boolean; db: boolean; coingeckoKey: boolean }>('/api/health'),
 };
 

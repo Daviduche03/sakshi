@@ -2,9 +2,15 @@
 
 # TRACE
 
-An autonomous agent that watches new Solana pools on CoinGecko, opens a case when a
-token shows rug-style patterns, and builds a case file where **every claim links to a
-transaction**. Nobody has to start the investigation.
+**Your own ZachXBT.** An autonomous agent with two modes:
+
+- **Rug mode** — watches new Solana pools on CoinGecko, opens a case when a token
+  shows rug-style patterns, and builds a case file where **every claim links to a transaction**.
+- **Zach mode** — paste any suspicious transaction or wallet: TRACE reconstructs who
+  gained/lost, follows the money forward hop by hop, and recalls every wallet/case it
+  has linked before (cross-case actor memory).
+
+Nobody has to start the rug investigation. For hacks, you start it with one signature.
 
 > Founding rule: everything the agent discovers becomes a structured, traceable record.
 > Each finding is tagged *observed* (a fact on-chain) or *inferred* (a hypothesis).
@@ -37,6 +43,13 @@ Submission deadline: **15 Dec 2026, 23:59 UTC** (Tuesday evening Lagos time is t
    Observed and inferred text are stored as separate, labelled findings.
 8. **Re-check** — flagged cases are re-investigated each watcher cycle, which is how
    liquidity drains and coordinated exits are caught as they happen.
+
+**Zach mode** (`api/src/modules/tracer/`, see [docs/zach-mode.md](docs/zach-mode.md)):
+paste a transaction signature → balance-delta reconstruction (who gained/lost SOL and
+tokens, top extractor, token movers by owner) → follow each top extractor's next
+value-sending transactions forward. Paste a wallet → profile (first funder, balances,
+DB-linked wallets and cases). Movements are reported as observed facts; intent
+(hack vs legitimate withdrawal) is never asserted — identical shapes occur in both.
 
 Split of trust: **code counts and matches; the model-facing agent only orchestrates
 the tools and the trace.** Every tool call (input, output summary, duration, error)
@@ -116,6 +129,9 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 | `POST /api/cases` `{mint}` | Open + investigate a case on demand |
 | `GET /api/exit?mint=` | Exit exposure for any mint |
 | `POST /api/watcher/run` | Run one watcher cycle now (demo) |
+| `POST /api/trace/transaction` `{signature}` | Zach mode: reconstruct flow + forward hops, saved |
+| `POST /api/trace/wallet` `{address}` | Zach mode: wallet profile + DB links, saved |
+| `GET /api/traces`, `GET /api/trace/:id` | Saved Zach-mode traces |
 | `GET /api/health` | DB + key presence |
 
 Every screen showing CoinGecko-derived values carries **“Data by Coingecko API”**.

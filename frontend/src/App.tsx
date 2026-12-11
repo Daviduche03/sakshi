@@ -6,6 +6,7 @@ import {
 import Timeline from './components/Timeline';
 import WalletGraph from './components/WalletGraph';
 import ExitPanel from './components/ExitPanel';
+import ZachTrace from './components/ZachTrace';
 
 const CODE_LABEL: Record<string, string> = {
   SHARED_FUNDER: 'Shared funder', COORDINATED_EXIT: 'Coordinated exit',
@@ -24,6 +25,7 @@ function scoreClass(score: number) {
 export default function App() {
   const [cases, setCases] = useState<FeedCase[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<'feed' | 'zach'>('feed');
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [trace, setTrace] = useState<ToolCall[]>([]);
   const [mint, setMint] = useState('');
@@ -96,8 +98,12 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="logo">TRACE</span>
-          <span className="tagline">An agent that spots coordinated rugs while they happen — and hands you the evidence, not a guess.</span>
+          <span className="tagline">Your own on-chain investigator: it spots coordinated rugs while they happen, and follows suspicious money hop by hop — evidence, not guesses.</span>
         </div>
+        <nav className="tabs" aria-label="Views">
+          <button className={`tab${view === 'feed' ? ' tab-active' : ''}`} onClick={() => setView('feed')}>Rug cases</button>
+          <button className={`tab${view === 'zach' ? ' tab-active' : ''}`} onClick={() => setView('zach')}>Zach mode</button>
+        </nav>
         <span className="attr-badge">Data by Coingecko API</span>
       </header>
 
@@ -111,7 +117,9 @@ export default function App() {
       {notice && <div className="banner banner-ok">{notice}</div>}
       {busy && <div className="banner">{busy}</div>}
 
-      {!selected ? (
+      {view === 'zach' ? (
+        <ZachTrace onOpenCase={(id) => { setSelected(id); setView('feed'); }} />
+      ) : !selected ? (
         <main>
           <section className="panel check-panel">
             <h2>Check a token</h2>
