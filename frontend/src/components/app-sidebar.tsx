@@ -45,12 +45,6 @@ interface RecentCase {
   token: { symbol: string | null; mint: string };
 }
 
-interface SystemStatus {
-  db: boolean;
-  coingeckoKey: boolean;
-  aiEnabled: boolean;
-}
-
 export function AppSidebar({
   view,
   onNavigate,
@@ -60,19 +54,14 @@ export function AppSidebar({
   onNavigate: (view: SidebarView) => void;
 }) {
   const [recent, setRecent] = useState<RecentCase[]>([]);
-  const [system, setSystem] = useState<SystemStatus | null>(null);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
       try {
-        const [casesRes, healthRes] = await Promise.all([
-          fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch('/api/health').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]);
+        const casesRes = await fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null);
         if (!alive) return;
         if (casesRes?.cases) setRecent(casesRes.cases.slice(0, 4));
-        if (healthRes) setSystem({ db: !!healthRes.db, coingeckoKey: !!healthRes.coingeckoKey, aiEnabled: !!healthRes.ai?.enabled });
       } catch {}
     };
     load();
@@ -175,16 +164,6 @@ export function AppSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup className="mt-auto">
-          <SidebarGroupLabel>System</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <StatusRow label="Database" ok={system ? system.db : null} />
-              <StatusRow label="CoinGecko API" ok={system ? system.coingeckoKey : null} />
-              <StatusRow label="AI (Muse Ember)" ok={system ? system.aiEnabled : null} detail={system && !system.aiEnabled ? 'key missing' : undefined} />
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter>
@@ -197,24 +176,3 @@ export function AppSidebar({
   );
 }
 
-function StatusRow({ label, ok, detail }: { label: string; ok: boolean | null; detail?: string }) {
-  return (
-    <SidebarMenuItem>
-      <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
-        <span
-          className={
-            ok === null
-              ? 'size-2 shrink-0 rounded-full bg-muted-foreground/40'
-              : ok
-                ? 'size-2 shrink-0 rounded-full bg-emerald-500'
-                : 'size-2 shrink-0 rounded-full bg-red-500'
-          }
-        />
-        <span className="flex-1 truncate">{label}</span>
-        <span className="text-xs text-muted-foreground">
-          {ok === null ? '…' : detail ?? (ok ? 'Connected' : 'Off')}
-        </span>
-      </div>
-    </SidebarMenuItem>
-  );
-}
