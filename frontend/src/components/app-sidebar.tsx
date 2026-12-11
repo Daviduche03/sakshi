@@ -3,13 +3,11 @@ import {
   BookmarkIcon,
   FolderSearchIcon,
   LayoutDashboardIcon,
-  PlusIcon,
   RadarIcon,
   UsersIcon,
   WaypointsIcon,
 } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { NavUser } from '@/components/nav-user';
 import {
   Sidebar,
@@ -87,12 +85,6 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
-        <div className="px-2 pt-1">
-          <Button className="w-full justify-start" size="sm" onClick={() => onNavigate('overview')}>
-            <PlusIcon /> New investigation
-          </Button>
-        </div>
-
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
