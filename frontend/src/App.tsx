@@ -127,8 +127,6 @@ export default function App() {
               </Breadcrumb>
             </div>
             <div className="ml-auto flex items-center gap-2 px-4">
-              <Button size="sm" variant={view === 'feed' ? 'default' : 'outline'} onClick={() => { setView('feed'); setSelected(null); }}>Rug cases</Button>
-              <Button size="sm" variant={view === 'zach' ? 'default' : 'outline'} onClick={() => setView('zach')}>Zach mode</Button>
               <span className="attr-badge hidden lg:inline-block">Data by Coingecko API</span>
             </div>
           </header>
