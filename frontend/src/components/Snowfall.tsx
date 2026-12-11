@@ -41,8 +41,9 @@ export default function Snowfall() {
     });
 
     const resize = () => {
-      w = window.innerWidth;
-      h = window.innerHeight;
+      const rect = canvas.getBoundingClientRect();
+      w = Math.max(1, rect.width);
+      h = Math.max(1, rect.height);
       canvas.width = w;
       canvas.height = h;
       const count = Math.min(170, Math.max(60, Math.floor(w / 9)));
@@ -82,7 +83,7 @@ export default function Snowfall() {
     <canvas
       ref={ref}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50"
+      className="pointer-events-none absolute inset-0 h-full w-full [clip-path:inset(0_round_0.75rem)]"
     />
   );
 }
