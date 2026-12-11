@@ -45,7 +45,7 @@ export default function ChatPanel({
   return (
     <aside
       aria-label="Chat panel"
-      className="fixed inset-y-0 right-0 z-40 flex w-[var(--sidebar-width)] shrink-0 flex-col bg-sidebar text-sidebar-foreground lg:sticky lg:top-2 lg:mr-2 lg:mb-2 lg:h-[calc(100svh-1rem)] lg:rounded-xl lg:ring-1 lg:ring-sidebar-border"
+      className="fixed inset-y-0 right-0 z-40 flex w-[var(--sidebar-width)] shrink-0 flex-col border-l border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:h-svh"
     >
       <div className="flex items-center gap-2 px-3 py-3">
         <MessageSquareIcon className="size-4" />
