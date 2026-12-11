@@ -7,6 +7,8 @@ import Timeline from './components/Timeline';
 import WalletGraph from './components/WalletGraph';
 import ExitPanel from './components/ExitPanel';
 import ZachTrace from './components/ZachTrace';
+import ChatPanel from './components/ChatPanel';
+import { MessageSquareIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +38,7 @@ export default function App() {
   const [cases, setCases] = useState<FeedCase[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<'feed' | 'zach'>('feed');
+  const [chatOpen, setChatOpen] = useState(false);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [trace, setTrace] = useState<ToolCall[]>([]);
   const [mint, setMint] = useState('');
@@ -107,7 +110,8 @@ export default function App() {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="min-w-0">
+        <SidebarInset className="min-w-0 flex-row">
+          <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
             <div className="flex items-center gap-2 px-4">
               <SidebarTrigger className="-ml-1" />
@@ -127,6 +131,9 @@ export default function App() {
             <div className="ml-auto flex items-center gap-2 px-4">
               <Button size="sm" variant={view === 'feed' ? 'default' : 'outline'} onClick={() => { setView('feed'); setSelected(null); }}>Rug cases</Button>
               <Button size="sm" variant={view === 'zach' ? 'default' : 'outline'} onClick={() => setView('zach')}>Zach mode</Button>
+              <Button size="sm" variant={chatOpen ? 'default' : 'outline'} onClick={() => setChatOpen((o) => !o)} aria-pressed={chatOpen}>
+                <MessageSquareIcon /> Chat
+              </Button>
               <span className="attr-badge hidden lg:inline-block">Data by Coingecko API</span>
             </div>
           </header>
@@ -297,6 +304,13 @@ export default function App() {
       </footer>
             </div>
           </div>
+          </div>
+          {chatOpen && (
+            <ChatPanel
+              contextLabel={view === 'zach' ? 'Zach mode' : selected && detail ? `${detail.token.symbol ?? 'Case'} case` : 'No case open'}
+              onClose={() => setChatOpen(false)}
+            />
+          )}
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>
