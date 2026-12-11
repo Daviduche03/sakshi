@@ -8,7 +8,6 @@ import WalletGraph from './components/WalletGraph';
 import ExitPanel from './components/ExitPanel';
 import ZachTrace from './components/ZachTrace';
 import ChatPanel from './components/ChatPanel';
-import { MessageSquareIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,7 +37,7 @@ export default function App() {
   const [cases, setCases] = useState<FeedCase[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<'feed' | 'zach'>('feed');
-  const [chatOpen, setChatOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(true);
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [trace, setTrace] = useState<ToolCall[]>([]);
   const [mint, setMint] = useState('');
@@ -130,9 +129,6 @@ export default function App() {
             <div className="ml-auto flex items-center gap-2 px-4">
               <Button size="sm" variant={view === 'feed' ? 'default' : 'outline'} onClick={() => { setView('feed'); setSelected(null); }}>Rug cases</Button>
               <Button size="sm" variant={view === 'zach' ? 'default' : 'outline'} onClick={() => setView('zach')}>Zach mode</Button>
-              <Button size="sm" variant={chatOpen ? 'default' : 'outline'} onClick={() => setChatOpen((o) => !o)} aria-pressed={chatOpen}>
-                <MessageSquareIcon /> Chat
-              </Button>
               <span className="attr-badge hidden lg:inline-block">Data by Coingecko API</span>
             </div>
           </header>
