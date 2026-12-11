@@ -1,5 +1,126 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Sakshi
+# TRACE
 
-Created in [T3 Code](https://t3.codes).
+An autonomous agent that watches new Solana pools on CoinGecko, opens a case when a
+token shows rug-style patterns, and builds a case file where **every claim links to a
+transaction**. Nobody has to start the investigation.
+
+> Founding rule: everything the agent discovers becomes a structured, traceable record.
+> Each finding is tagged *observed* (a fact on-chain) or *inferred* (a hypothesis).
+> The product never names or accuses a person — findings describe wallets and
+> transactions, and are automated evidence-linked observations that need human review.
+
+Built for the Superteam × CoinGecko Long Tail hackathon (AI agents track).
+Submission deadline: **15 Dec 2026, 23:59 UTC** (Tuesday evening Lagos time is the real deadline).
+
+## How it works
+
+1. **Watch** — every 5 minutes, fetch newest Solana pools (`/onchain/networks/solana/new_pools`).
+   Skip pools already seen or below $5,000 reserve; save a snapshot of each.
+2. **Triage (no model)** — cheap score from reserve, buyers/sellers, volume, price change.
+   Investigate only the top few newly-seen tokens per cycle.
+3. **Collect** — pool trades, top holders, top traders, OHLCV for the token's main pool.
+4. **Compute** — early buyers (bought within 10s of pool creation), concentration, PnL leaders.
+5. **Trace funding** — up to 10 wallets, one hop, via **Solana RPC fallback**
+   (`getSignaturesForAddress` → oldest tx → first inbound SOL transfer). Cached permanently.
+   Helius `/funded-by` is paid-plan only, hence the fallback.
+6. **Cluster + signals** — code groups wallets by immediate funder and runs 8 deterministic
+   rules: `EARLY_BUNDLE`, `SHARED_FUNDER`, `FRESH_FUNDED`, `CONCENTRATION`,
+   `COORDINATED_EXIT`, `LIQUIDITY_DRAIN`, `PNL_SKEW`, `WASH_PATTERN`.
+   Score = sum of weights capped at 100; a case reaches the feed ("flagged") at ≥ 40.
+7. **Record** — `recordFinding` refuses any finding with **zero evidence rows**.
+   Observed and inferred text are stored as separate, labelled findings.
+8. **Re-check** — flagged cases are re-investigated each watcher cycle, which is how
+   liquidity drains and coordinated exits are caught as they happen.
+
+Split of trust: **code counts and matches; the model-facing agent only orchestrates
+the tools and the trace.** Every tool call (input, output summary, duration, error)
+is logged in `agent_tool_calls` and shown on the case page. Budgets: ≤15 tool calls
+per run, ≤10 wallets traced, one funding hop, 3 retries per CoinGecko call.
+
+### Known limitations (stated on the case pages too)
+
+- Funding shows the **immediate** funder, not an ultimate owner — a shared funder is
+  not proof of shared control. Funders that funded ≥15 wallets in our DB, or labelled
+  exchange/shared-service funders, are excluded from `SHARED_FUNDER` (false clusters).
+- Top holders/traders are Beta; holders cap at 40 on Solana, so concentration is a lower bound.
+- Trades are the last 300/24h on lower plans (more with Analyst cursor pagination),
+  so very active pools may miss their earliest trades — `EARLY_BUNDLE` evidence shows exactly which trades support it.
+- Entry points above the token's top pool; exit exposure covers constant-product pools only.
+- Whether top-holders `address` is an owner wallet vs token account is still to be
+  verified against live data once the key is wired (raw responses are stored, so this
+  can be checked and reprocessed without refetching).
+
+## Stack
+
+Monorepo (npm workspaces):
+
+| App | What |
+|---|---|
+| `apps/api` | Express + TypeScript API, watcher, agent runtime, Drizzle/PostgreSQL |
+| `apps/web` | Vite + React UI (React Flow wallet graph, custom SVG timeline) |
+
+PostgreSQL (Docker, port **5434** on this machine — 5432/5433 are taken by other
+projects here) is the only store; the wallet graph is a query grouped by `funded_by`.
+Raw CoinGecko/RPC responses are stored beside every normalized record.
+
+Data model: `tokens`, `pool_snapshots`, `trades`, `wallets`, `wallet_activity`,
+`cases`, `findings`, `evidence`, `agent_tool_calls` — see `apps/api/src/db/schema.ts`.
+Add-ons vs the draft schema: `tokens.name`, pool composition columns on
+`pool_snapshots` (for exit exposure), `findings.inference`.
+
+## Run it
+
+```bash
+cp .env.example .env        # then paste your CoinGecko Pro/Analyst key into .env
+npm install                  # root workspaces (or per-app --prefix)
+docker compose up -d postgres
+npm --prefix apps/api run db:migrate
+npm --prefix apps/api run dev     # API on :3001
+npm --prefix apps/web run dev     # web on :5174 (proxies /api → :3001)
+```
+
+Unattended watcher (start Sunday, leave running so real cases accumulate):
+
+```bash
+npm --prefix apps/api run watcher   # one cycle every WATCH_INTERVAL_MS (default 5 min)
+# or: ENABLE_WATCHER=1 npm --prefix apps/api run dev
+```
+
+Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_*`).
+
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/cases?status=&minScore=` | Feed, newest first |
+| `GET /api/cases/:id` | Case: token, findings+evidence, wallet graph, timeline, exit exposure |
+| `GET /api/cases/:id/trace` | Agent tool-call log for a case |
+| `POST /api/cases` `{mint}` | Open + investigate a case on demand |
+| `GET /api/exit?mint=` | Exit exposure for any mint |
+| `POST /api/watcher/run` | Run one watcher cycle now (demo) |
+| `GET /api/health` | DB + key presence |
+
+Every screen showing CoinGecko-derived values carries **“Data by Coingecko API”**.
+
+## Verify
+
+```bash
+npm --prefix apps/api run typecheck
+npm --prefix apps/web run typecheck && npm --prefix apps/web run build
+npx --prefix apps/api tsx apps/api/scripts/smoke-signals.ts   # synthetic rug: all 8 signals, score 100, every hit evidenced
+```
+
+## Build plan vs status
+
+- **Fri 11 Dec** — scaffold, Postgres+Drizzle migrated, CoinGecko client (cache + raw
+  storage + retries), watcher → `tokens`/`pool_snapshots`. ✅ (pending live key to run first real cycle)
+- **Sat 12 Dec** — trades/holders/traders ingest, early buyers, RPC funding cache,
+  signals+evidence ✅ built; calibrate thresholds on 5–10 known rugged/healthy tokens; test top-holders address question.
+- **Sun 13 Dec** — agent loop, budgets, trace ✅ built; **start watcher and leave running.**
+- **Mon 14 Dec** — graph ✅, timeline ✅, exit panel ✅ built; calibrate, pick demo case.
+- **Tue 15 Dec** — 90s demo video, README (this), deploy, submit on Superteam Earn by evening Lagos.
+
+Cut order if time runs short: exit panel → graph polish → holder chart.
+Never cut: watcher, findings-with-evidence, visible agent trace.

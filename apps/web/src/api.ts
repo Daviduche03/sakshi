@@ -1,0 +1,66 @@
+const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { 'content-type': 'application/json' },
+    ...init,
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((json as any).error ?? `request failed (${res.status})`);
+  return json as T;
+}
+
+export interface FeedCase {
+  id: string; status: string; score: number; headline: string | null;
+  summary: string | null; openedBy: string; openedAt: string; updatedAt: string;
+  token: { mint: string; symbol: string | null; name: string | null; poolAddress: string; poolCreatedAt: string | null };
+  codes: string[]; findingCount: number;
+}
+export interface Evidence { id: string; type: string; ref: string; url: string | null; snapshot: any }
+export interface Finding {
+  id: string; code: string; kind: 'observed' | 'inferred'; severity: string;
+  confidence: string; message: string; inference: string | null; createdAt: string;
+  evidence: Evidence[];
+}
+export interface GraphNode { id: string; address: string; role: string; pctSupply: number | null; realizedPnlUsd: number | null; fundedBy: string | null; label: string }
+export interface GraphData {
+  nodes: GraphNode[];
+  edges: { from: string; to: string; fundedAt: string | null }[];
+  clusters: { funder: string; wallets: number; supplyPct: number; size: boolean }[];
+  poolAddress: string; note: string;
+}
+export interface Candle { timestamp: number; open: number; high: number; low: number; close: number; volume: number }
+export interface ExitData {
+  exposure: {
+    modeled: boolean; reason?: string; dex: string | null; feePct: number;
+    poolAddress: string | null; reserveUsd: number | null; priceUsd: number | null;
+    samples: { sizeUsd: number; tokensSold: number | null; outUsd: number | null; priceImpactPct: number | null }[];
+    curve: { shareOfPoolPct: number; outUsd: number | null }[];
+  };
+  peakReserveUsd: number | null; reserveDropPct: number | null; symbol: string | null;
+}
+export interface CaseDetail {
+  case: { id: string; tokenMint: string; status: string; score: number; headline: string | null; summary: string | null; openedBy: string; openedAt: string; updatedAt: string };
+  token: { mint: string; symbol: string | null; name: string | null; poolAddress: string; poolCreatedAt: string | null };
+  findings: Finding[]; graph: GraphData; timeline: Candle[]; timelineError: string | null;
+  peakReserveUsd: number | null; exit: ExitData | null; exitError: string | null;
+  snapshots: { takenAt: string; reserveUsd: string | null }[];
+  earlyWindow: { start: string; end: string; wallets: string[] } | null;
+  attribution: string;
+}
+export interface ToolCall { id: string; tool: string; input: any; output: any; ms: number | null; error: string | null; createdAt: string }
+
+export const api = {
+  cases: () => req<{ cases: FeedCase[] }>('/api/cases'),
+  caseDetail: (id: string) => req<CaseDetail>(`/api/cases/${id}`),
+  trace: (id: string) => req<{ caseId: string; status: string; toolCalls: ToolCall[] }>(`/api/cases/${id}/trace`),
+  openCase: (mint: string) => req<any>('/api/cases', { method: 'POST', body: JSON.stringify({ mint }) }),
+  exit: (mint: string) => req<ExitData & { mint: string }>(`/api/exit?mint=${encodeURIComponent(mint)}`),
+  runWatcher: () => req<any>('/api/watcher/run', { method: 'POST', body: '{}' }),
+  health: () => req<{ ok: boolean; db: boolean; coingeckoKey: boolean }>('/api/health'),
+};
+
+export const short = (a: string) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? '');
+export const fmtUsd = (n: number | null | undefined) =>
+  n === null || n === undefined || Number.isNaN(n) ? '—' : '$' + n.toLocaleString(undefined, { maximumFractionDigits: n >= 100 ? 0 : 2 });
+export const fmtTime = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : '—');
