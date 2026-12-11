@@ -42,7 +42,10 @@ export default function App() {
                 </BreadcrumbList>
               </Breadcrumb>
             </div>
-            <span className="ml-auto mr-4 hidden items-center rounded-full bg-[#8dc63f] px-3 py-1 text-xs font-semibold text-[#172b04] lg:inline-flex">Data by Coingecko API</span>
+            <span className="ml-auto mr-4 hidden items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-neutral-900 lg:inline-flex">
+              <img src="/coingecko.ico" alt="CoinGecko logo" className="size-4" />
+              Data by Coingecko API
+            </span>
           </header>
         </SidebarInset>
         {chatOpen && <ChatPanel contextLabel="TRACE" onClose={() => setChatOpen(false)} />}
