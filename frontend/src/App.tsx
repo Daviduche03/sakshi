@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ChatPanel from './components/ChatPanel';
+import Snowfall from './components/Snowfall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchIcon } from 'lucide-react';
@@ -27,6 +28,7 @@ export default function App() {
 
   return (
     <TooltipProvider>
+      <Snowfall />
       <SidebarProvider>
         <AppSidebar view={view} onNavigate={setView} />
         <SidebarInset className="min-w-0">
