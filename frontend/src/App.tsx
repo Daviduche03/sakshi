@@ -110,8 +110,7 @@ export default function App() {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar />
-        <SidebarInset className="min-w-0 flex-row">
-          <div className="flex min-w-0 flex-1 flex-col">
+        <SidebarInset className="min-w-0">
           <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
             <div className="flex items-center gap-2 px-4">
               <SidebarTrigger className="-ml-1" />
@@ -304,14 +303,13 @@ export default function App() {
       </footer>
             </div>
           </div>
-          </div>
-          {chatOpen && (
-            <ChatPanel
-              contextLabel={view === 'zach' ? 'Zach mode' : selected && detail ? `${detail.token.symbol ?? 'Case'} case` : 'No case open'}
-              onClose={() => setChatOpen(false)}
-            />
-          )}
         </SidebarInset>
+        {chatOpen && (
+          <ChatPanel
+            contextLabel={view === 'zach' ? 'Zach mode' : selected && detail ? `${detail.token.symbol ?? 'Case'} case` : 'No case open'}
+            onClose={() => setChatOpen(false)}
+          />
+        )}
       </SidebarProvider>
     </TooltipProvider>
   );
