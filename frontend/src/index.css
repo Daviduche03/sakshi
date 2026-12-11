@@ -52,49 +52,48 @@
 
 /* TRACE palette mapped onto shadcn neutral tokens (dark-first app). */
 :root, .dark {
-  --background: #070b12;
-  --foreground: #e6edf7;
-  --card: #0d1420;
-  --card-foreground: #e6edf7;
-  --popover: #0d1420;
-  --popover-foreground: #e6edf7;
-  --primary: #38bdf8;
-  --primary-foreground: #04222f;
-  --secondary: #111a2a;
-  --secondary-foreground: #e6edf7;
-  --muted: #111a2a;
-  --muted-foreground: #8fa3bd;
-  --accent: #111a2a;
-  --accent-foreground: #e6edf7;
-  --destructive: #f87171;
-  --destructive-foreground: #260f0f;
-  --border: #1e2a3d;
-  --input: #1e2a3d;
-  --ring: #38bdf8;
-  --chart-1: #38bdf8;
-  --chart-2: #fbbf24;
-  --chart-3: #34d399;
-  --chart-4: #f87171;
-  --chart-5: #a78bfa;
-  --sidebar-background: #0a0f18;
-  --sidebar-foreground: #e6edf7;
-  --sidebar-primary: #38bdf8;
-  --sidebar-primary-foreground: #04222f;
-  --sidebar-accent: #111a2a;
-  --sidebar-accent-foreground: #e6edf7;
-  --sidebar-border: #1e2a3d;
-  --sidebar-ring: #38bdf8;
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar-background: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
   --radius: 0.625rem;
 }
 
 :root {
-  --bg: #070b12;
-  --panel: #0d1420;
-  --panel-2: #111a2a;
-  --line: #1e2a3d;
-  --text: #e6edf7;
-  --muted: #8fa3bd;
-  --accent: #38bdf8;
+  --bg: #0a0a0a;
+  --panel: #171717;
+  --panel-2: #262626;
+  --line: #2e2e2e;
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #e5e5e5;
   --warn: #fbbf24;
   --bad: #f87171;
   --ok: #34d399;
@@ -104,16 +103,6 @@
 body { margin: 0; background: var(--bg); color: var(--text); }
 code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86em; }
 a { color: var(--accent); }
-button:not([data-slot="button"]) {
-  background: var(--accent); color: #04222f; border: 0; border-radius: 8px;
-  padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 14px;
-}
-button:not([data-slot="button"]):disabled { opacity: .45; cursor: default; }
-button:not([data-slot="button"]).secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
-input:not([data-slot="input"]) {
-  flex: 1; min-width: 240px; background: var(--bg); color: var(--text);
-  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px;
-}
 .shell { max-width: 1080px; margin: 0 auto; padding: 20px 20px 40px; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 8px 0 20px; border-bottom: 1px solid var(--line); }
 .brand { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }

@@ -10,7 +10,7 @@ import ZachTrace from './components/ZachTrace';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { AppSidebar, type TraceView } from '@/components/app-sidebar';
+import { AppSidebar } from '@/components/app-sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
@@ -103,38 +103,40 @@ export default function App() {
     }
   }
 
-  const flaggedCount = cases.filter((c) => c.status === 'flagged').length;
-  const investigatingCount = cases.filter((c) => c.status === 'investigating').length;
-  const navigate = (v: TraceView) => { setView(v); if (v === 'feed') setSelected(null); };
-
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <AppSidebar
-          view={view}
-          onNavigate={navigate}
-          flaggedCount={flaggedCount}
-          investigatingCount={investigatingCount}
-          totalCount={cases.length}
-        />
+        <AppSidebar />
         <SidebarInset>
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); navigate('feed'); }}>TRACE</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>{view === 'zach' ? 'Zach mode' : selected && detail ? (detail.token.symbol ?? 'Case') : 'Rug cases'}</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-            <span className="attr-badge ml-auto">Data by Coingecko API</span>
+          <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+            <div className="flex items-center gap-2 px-4">
+              <SidebarTrigger className="-ml-1" />
+              <Separator orientation="vertical" className="mr-2 h-4" />
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem className="hidden md:block">
+                    <BreadcrumbLink href="#">Build Your Application</BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="hidden md:block" />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>Data Fetching</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+            </div>
+            <div className="ml-auto flex items-center gap-2 px-4">
+              <Button size="sm" variant={view === 'feed' ? 'default' : 'outline'} onClick={() => { setView('feed'); setSelected(null); }}>Rug cases</Button>
+              <Button size="sm" variant={view === 'zach' ? 'default' : 'outline'} onClick={() => setView('zach')}>Zach mode</Button>
+              <span className="attr-badge hidden lg:inline-block">Data by Coingecko API</span>
+            </div>
           </header>
-          <div className="mx-auto w-full max-w-6xl px-5 pb-10">
+          <div className="flex flex-1 flex-col gap-4 p-4">
+            <div className="grid auto-rows-min gap-4 md:grid-cols-3">
+              <div className="aspect-video rounded-xl bg-muted/50" />
+              <div className="aspect-video rounded-xl bg-muted/50" />
+              <div className="aspect-video rounded-xl bg-muted/50" />
+            </div>
+            <div className="min-h-[100vh] flex-1 rounded-xl bg-muted/50 p-4 md:p-6">
 
       {apiKeyMissing && (
         <div className="banner banner-warn">
@@ -293,6 +295,7 @@ export default function App() {
         <span>Data by Coingecko API · Funding traced via Solana RPC (immediate funder only)</span>
         <span>Automated findings need human review — they describe wallets and transactions, never people.</span>
       </footer>
+            </div>
           </div>
         </SidebarInset>
       </SidebarProvider>
