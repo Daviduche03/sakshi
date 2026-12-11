@@ -13,7 +13,6 @@ import { FolderSearchIcon, SearchIcon, WaypointsIcon, ZapIcon } from 'lucide-rea
 import { fmtTime, short } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { AppSidebar, type SidebarView } from '@/components/app-sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
@@ -151,36 +150,30 @@ export default function App() {
               </Card>
             </div>
 
-            <div className="mx-auto mt-6 w-full max-w-5xl">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[90px]">Type</TableHead>
-                    <TableHead>Investigation</TableHead>
-                    <TableHead>Score / Status</TableHead>
-                    <TableHead className="text-right">Updated</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recentRows.map((r) => (
-                    <TableRow key={`${r.type}-${r.id}`} className="cursor-pointer" onClick={() => setView(r.view)}>
-                      <TableCell>
-                        <Badge variant={r.type === 'Case' ? 'outline' : 'secondary'}>{r.type}</Badge>
-                      </TableCell>
-                      <TableCell className="font-medium">{r.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{r.detail}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">{fmtTime(r.at)}</TableCell>
-                    </TableRow>
-                  ))}
-                  {recentRows.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-muted-foreground">
-                        No investigations yet — run one from the input above.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+            <div className="mx-auto mt-6 flex w-full max-w-5xl flex-col gap-3">
+              {recentRows.map((r) => (
+                <Card
+                  key={`${r.type}-${r.id}`}
+                  className="cursor-pointer bg-sidebar transition-colors hover:bg-sidebar-accent"
+                  onClick={() => setView(r.view)}
+                >
+                  <div className="flex items-center gap-3 px-4 py-3">
+                    <Badge variant={r.type === 'Case' ? 'outline' : 'secondary'}>{r.type}</Badge>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium">{r.name}</div>
+                      <div className="truncate text-sm text-muted-foreground">{r.detail}</div>
+                    </div>
+                    <span className="shrink-0 text-sm text-muted-foreground">{fmtTime(r.at)}</span>
+                  </div>
+                </Card>
+              ))}
+              {recentRows.length === 0 && (
+                <Card className="bg-sidebar">
+                  <div className="px-4 py-3 text-sm text-muted-foreground">
+                    No investigations yet — run one from the input above.
+                  </div>
+                </Card>
+              )}
             </div>
           </div>
         </SidebarInset>
