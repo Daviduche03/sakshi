@@ -151,7 +151,7 @@ export default function App() {
             </div>
 
             <div className="mx-auto mt-6 w-full max-w-5xl overflow-hidden rounded-xl bg-sidebar ring-1 ring-sidebar-border">
-              <div className="flex items-center gap-3 border-b border-sidebar-border/60 px-4 py-2.5 text-xs text-muted-foreground">
+              <div className="flex items-center gap-3 px-4 py-2.5 text-xs text-muted-foreground">
                 <span className="w-16 shrink-0">Type</span>
                 <span className="min-w-0 flex-1">Investigation</span>
                 <span className="w-44 shrink-0 text-right">Score / Status</span>
@@ -161,7 +161,7 @@ export default function App() {
                 <button
                   key={`${r.type}-${r.id}`}
                   onClick={() => setView(r.view)}
-                  className={`flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors hover:bg-sidebar-accent ${i < recentRows.length - 1 ? 'border-b border-sidebar-border/60' : ''}`}
+                  className="flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors hover:bg-sidebar-accent"
                 >
                   <span className="w-16 shrink-0">
                     <Badge variant={r.type === 'Case' ? 'outline' : 'secondary'}>{r.type}</Badge>
