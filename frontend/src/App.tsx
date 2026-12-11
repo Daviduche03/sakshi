@@ -62,7 +62,7 @@ export default function App() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Paste a mint, wallet, or transaction signature — or type to ask…"
                 aria-label="Investigate a mint, wallet, or transaction"
-                className="h-14 rounded-full bg-sidebar pr-36 pl-12 text-base focus-visible:border-input focus-visible:ring-0"
+                className="h-14 rounded-full border-0 bg-sidebar pr-36 pl-12 text-base focus-visible:border-input focus-visible:ring-0"
               />
               <Button
                 type="submit"
