@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { UUID_RE, fail } from '../../core/http/respond.js';
 import { getTraceRun, listTraceRuns, saveTraceRun } from './repository.js';
+import { config, hasAiKey } from '../../core/config.js';
+import { narrateTrace } from '../agent/ai.js';
 import { traceTransaction, walletProfile } from './service.js';
 
 export const tracerRouter = Router();
@@ -14,6 +16,26 @@ tracerRouter.post('/trace/transaction', async (req, res) => {
       return res.status(400).json({ error: 'invalid Solana transaction signature' });
     }
     const report = await traceTransaction(signature);
+    if (hasAiKey()) {
+      try {
+        const n = await narrateTrace({
+          signature: report.signature,
+          blockTime: report.blockTime,
+          totalSolExtracted: report.summary.totalSolExtracted,
+          topExtractor: report.summary.topExtractor,
+          topSource: report.summary.topSource,
+          solGainers: report.solGainers.slice(0, 10),
+          solLosers: report.solLosers.slice(0, 10),
+          tokenMovers: report.tokenMovers.slice(0, 10),
+          forwardHops: report.forwardHops.slice(0, 10),
+          forwardErrors: report.forwardErrors.slice(0, 5),
+        });
+        report.narrative = { ...n, model: config.aiModel, generatedAt: new Date().toISOString() };
+      } catch (e) {
+        console.warn('[tracer] AI narrative failed, report saved without it:', e instanceof Error ? e.message : e);
+        report.narrative = null;
+      }
+    }
     const saved = await saveTraceRun({
       kind: 'transaction',
       input: signature,

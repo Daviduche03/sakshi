@@ -1,0 +1,147 @@
+import { config, hasAiKey } from '../../core/config.js';
+
+/**
+ * AI layer (Muse Ember 1.1 via any OpenAI-compatible endpoint).
+ *
+ * Trust boundary — the whole design in one paragraph: deterministic code
+ * fetches, counts, clusters, scores, and records evidence. The model ONLY
+ * explains what code already found (headline/summary/narrative) and lists
+ * uncertainties. It receives finding ids and trace figures as its entire
+ * world, its output is shape-validated and id-filtered, and any failure
+ * falls back to deterministic templates. The model cannot create a finding,
+ * a wallet link, or a number that is not in its input.
+ */
+
+export interface FindingForAi {
+  id: string;
+  code: string;
+  kind: 'observed' | 'inferred';
+  message: string;
+  evidenceRefs: { type: string; ref: string }[];
+}
+
+export interface CaseSummaryAi {
+  headline: string;
+  summary: string;
+  findingOrder: string[];
+  uncertainties: string[];
+}
+
+export interface TraceNarrativeAi {
+  title: string;
+  narrative: string;
+  keyQuestions: string[];
+}
+
+async function chatJson<T>(system: string, user: unknown): Promise<T> {
+  if (!hasAiKey()) {
+    throw new Error('AI API key not set (AI_API_KEY or MODEL_API_KEY in repo-root .env)');
+  }
+  const url = `${config.aiBaseUrl}/chat/completions`;
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 60_000);
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${config.aiApiKey}`,
+        },
+        body: JSON.stringify({
+          model: config.aiModel,
+          temperature: 0.2,
+          reasoning_effort: 'low',
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: JSON.stringify(user) },
+          ],
+        }),
+      }).finally(() => clearTimeout(timer));
+      if (res.status === 429 || res.status >= 500) {
+        throw new Error(`AI endpoint ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      }
+      if (!res.ok) throw new Error(`AI endpoint ${res.status}: ${(await res.text()).slice(0, 400)}`);
+      const json: any = await res.json();
+      const content: string = json?.choices?.[0]?.message?.content ?? '';
+      return parseJsonLoose<T>(content);
+    } catch (e) {
+      lastErr = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      if (!/429|5\d\d|abort|rate/i.test(msg) || attempt === 2) throw e;
+      await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+function parseJsonLoose<T>(content: string): T {
+  try {
+    return JSON.parse(content) as T;
+  } catch {}
+  const start = content.indexOf('{');
+  const end = content.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    return JSON.parse(content.slice(start, end + 1)) as T;
+  }
+  throw new Error(`AI response was not JSON: ${content.slice(0, 200)}`);
+}
+
+function cleanStr(v: unknown, max: number): string {
+  return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+}
+function cleanStrArray(v: unknown, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((x) => typeof x === 'string').map((x) => (x as string).trim().slice(0, maxLen)).filter(Boolean).slice(0, maxItems);
+}
+
+const CASE_SYSTEM = `You are the explaining layer of TRACE, a Solana rug-investigation agent.
+You receive ONLY the findings listed in the input (with ids), the token symbol, the numeric risk score, and a list of data gaps.
+Rules:
+- Write a headline (max 110 chars) and a plain-English summary (max 600 chars) using ONLY the provided findings. Never invent wallets, amounts, dates, or people not in the input.
+- Never name or accuse a person. Describe wallets and transactions.
+- Keep observed facts and inferred hypotheses clearly separated in the summary.
+- findingOrder: reorder the provided finding ids by importance (most damaging first). Use only ids from the input.
+- uncertainties: list what could not be checked (from missingData) in plain English, max 4 items.
+- Mention that findings are automated observations needing human review in one short clause of the summary.
+Respond with ONLY a JSON object: {"headline": string, "summary": string, "findingOrder": string[], "uncertainties": string[]}.`;
+
+export async function summarizeCase(input: {
+  symbol: string | null;
+  mint: string;
+  score: number;
+  findings: FindingForAi[];
+  missingData: string[];
+}): Promise<CaseSummaryAi> {
+  const raw = await chatJson<any>(CASE_SYSTEM, input);
+  const known = new Set(input.findings.map((f) => f.id));
+  const headline = cleanStr(raw?.headline, 110);
+  const summary = cleanStr(raw?.summary, 900);
+  if (!headline || !summary) throw new Error('AI summary failed validation (empty headline/summary)');
+  const findingOrder = cleanStrArray(raw?.findingOrder, 50, 64).filter((id) => known.has(id));
+  return {
+    headline,
+    summary,
+    findingOrder,
+    uncertainties: cleanStrArray(raw?.uncertainties, 4, 200),
+  };
+}
+
+const TRACE_SYSTEM = `You are the explaining layer of TRACE's Zach mode (personal on-chain investigator).
+You receive a reconstructed transaction flow: who gained/lost SOL and tokens (balance changes), the top extractor and source, token movers by owner, and forward hops (the extractor's next value-sending transactions).
+Rules:
+- Write a title (max 110 chars) and a Zach-style narrative (max 3500 chars): a clear timeline in plain English of what the money did, using ONLY figures/addresses in the input.
+- Never assert intent: hack, insider theft, and legitimate withdrawal can look identical in flow data. Say what moved, from where, to where, when — and what remains unresolved.
+- Never name or accuse a person. Describe wallets and transactions.
+- keyQuestions: max 4 concrete follow-up checks a human investigator would run next, based on gaps in the input.
+Respond with ONLY a JSON object: {"title": string, "narrative": string, "keyQuestions": string[]}.`;
+
+export async function narrateTrace(report: unknown): Promise<TraceNarrativeAi> {
+  const raw = await chatJson<any>(TRACE_SYSTEM, report);
+  const title = cleanStr(raw?.title, 110);
+  const narrative = cleanStr(raw?.narrative, 3500);
+  if (!title || !narrative) throw new Error('AI trace narrative failed validation (empty title/narrative)');
+  return { title, narrative, keyQuestions: cleanStrArray(raw?.keyQuestions, 4, 250) };
+}

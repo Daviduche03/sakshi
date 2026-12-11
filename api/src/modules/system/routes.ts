@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { hasCoingeckoKey } from '../../core/config.js';
+import { config, hasAiKey, hasCoingeckoKey } from '../../core/config.js';
 import { pool } from '../../core/db/client.js';
 
 export const systemRouter = Router();
@@ -14,6 +14,7 @@ systemRouter.get('/health', async (_req, res) => {
     ok: true,
     db: dbOk,
     coingeckoKey: hasCoingeckoKey(),
+    ai: { enabled: hasAiKey(), model: hasAiKey() ? config.aiModel : null },
     at: new Date().toISOString(),
   });
 });

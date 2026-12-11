@@ -44,6 +44,14 @@ Submission deadline: **15 Dec 2026, 23:59 UTC** (Tuesday evening Lagos time is t
 8. **Re-check** — flagged cases are re-investigated each watcher cycle, which is how
    liquidity drains and coordinated exits are caught as they happen.
 
+**AI layer** (`api/src/modules/agent/ai.ts`, Muse Ember 1.1 via any OpenAI-compatible
+endpoint — Meta Model API by default, OpenCode Zen free variant supported): the model only
+*explains* what deterministic code found (case headline/summary, Zach-mode thread narrative)
+and lists uncertainties. Its input is finding ids/figures only; output is shape-validated
+and id-filtered; any failure falls back to templates. With no key set, everything runs
+deterministically as before. Set `MODEL_API_KEY` (Meta, starts `LLM_`) or `AI_API_KEY` in
+the root `.env`; `aiSummarize` appears in the agent trace when active.
+
 **Zach mode** (`api/src/modules/tracer/`, see [docs/zach-mode.md](docs/zach-mode.md)):
 paste a transaction signature → balance-delta reconstruction (who gained/lost SOL and
 tokens, top extractor, token movers by owner) → follow each top extractor's next
@@ -108,6 +116,12 @@ docker compose up -d postgres
 npm --prefix api run db:migrate
 npm --prefix api run dev     # API on :3001
 npm --prefix frontend run dev     # web on :5174 (proxies /api → :3001)
+```
+
+Hosted path (backend container; Postgres + API, migrations auto-run on boot):
+
+```bash
+docker compose up -d --build   # postgres on :5434, api on :3001 (keys from root .env)
 ```
 
 Unattended watcher (start Sunday, leave running so real cases accumulate):

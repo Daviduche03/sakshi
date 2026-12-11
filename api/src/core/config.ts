@@ -19,6 +19,11 @@ for (const p of candidates) {
   }
 }
 
+function envOr(name: string, fallback: string): string {
+  const v = process.env[name]?.trim();
+  return v ? v : fallback;
+}
+
 export const config = {
   databaseUrl:
     process.env.DATABASE_URL ??
@@ -28,6 +33,16 @@ export const config = {
     process.env.COINGECKO_BASE_URL ?? 'https://pro-api.coingecko.com/api/v3',
   solanaRpcUrl:
     process.env.SOLANA_RPC_URL ?? 'https://api.mainnet-beta.solana.com',
+  // AI layer (Muse Ember 1.1). Meta Model API by default; OpenCode Zen free
+  // variant: AI_BASE_URL=https://opencode.ai/inference/openai/v1
+  //          AI_MODEL=muse-ember-1.1-free
+  aiApiKey:
+    process.env.AI_API_KEY?.trim() ||
+    process.env.MODEL_API_KEY?.trim() ||
+    process.env.MUSE_API_KEY?.trim() ||
+    '',
+  aiBaseUrl: envOr('AI_BASE_URL', 'https://api.meta.ai/v1').replace(/\/+$/, ''),
+  aiModel: envOr('AI_MODEL', 'muse-ember-1.1'),
   apiPort: Number(process.env.API_PORT ?? 3001),
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 5 * 60 * 1000),
   minReserveUsd: Number(process.env.MIN_RESERVE_USD ?? 5000),
@@ -38,3 +53,4 @@ export const config = {
 };
 
 export const hasCoingeckoKey = () => config.coingeckoApiKey.trim().length > 0;
+export const hasAiKey = () => config.aiApiKey.trim().length > 0;

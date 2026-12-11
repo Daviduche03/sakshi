@@ -57,7 +57,17 @@ export interface ForwardHop {
   error?: string;
 }
 
+export interface TraceNarrative {
+  title: string;
+  narrative: string;
+  keyQuestions: string[];
+  model: string;
+  generatedAt: string;
+}
+
 export interface TransactionTraceReport {
+  /** AI-written explanation of the observed flow (null without an AI key). */
+  narrative?: TraceNarrative | null;
   kind: 'transaction';
   signature: string;
   slot: number | null;

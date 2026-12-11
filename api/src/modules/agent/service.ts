@@ -4,12 +4,13 @@ import {
   agentToolCalls, cases, evidence as evidenceTable, findings, poolSnapshots,
   tokens, trades as tradesTable, walletActivity, wallets,
 } from '../../core/db/schema.js';
-import { config } from '../../core/config.js';
+import { config, hasAiKey } from '../../core/config.js';
 import {
   getOhlcv, getPoolTrades, getToken, getTopHolders, getTopTraders, num,
   type PoolInfo,
 } from '../providers/coingecko.js';
 import { getWalletFundingRpc } from '../providers/funding.js';
+import { summarizeCase } from './ai.js';
 import { runSignals, scoreHits, solscanAcct, type SignalHit } from './signals.js';
 
 /**
@@ -283,13 +284,44 @@ export async function investigateCase(caseId: string) {
 
   const score = scoreHits(hits);
   const codes = [...new Set(hits.map((h) => h.code))];
-  const headline = hits.length
+  let headline = hits.length
     ? `${tok.symbol ?? mint.slice(0, 4)}: ${codes.slice(0, 3).map((c) => HUMAN[c] ?? c).join(' · ')}`
     : 'No pattern found';
-  const summary = hits.length
+  let summary = hits.length
     ? `${tok.symbol ?? 'Token'} scored ${score}/100. Signals triggered: ${codes.join(', ')}. ` +
       `Top observation — ${hits[0].observed} These are automated, evidence-linked observations that need human review; findings describe wallets and transactions, never people.`
     : `No rug-style pattern reached the signal thresholds for ${tok.symbol ?? mint}. Logged as investigated with no pattern found.`;
+
+  // AI explaining layer: the model narrates ONLY what code/records found.
+  // Validated output replaces the template; any failure keeps the template
+  // (and the failed aiSummarize call stays visible in the trace).
+  if (hits.length && hasAiKey()) {
+    const missingData: string[] = [];
+    if (!holders.length) missingData.push('top holders unavailable from CoinGecko for this token');
+    if (!traders.length) missingData.push('top traders unavailable from CoinGecko for this token');
+    if (!candles.length) missingData.push('OHLCV candles unavailable');
+    const fundErrors = Object.values(fundingResults).filter((v: any) => v?.error).length;
+    if (fundErrors) missingData.push(`funding trace failed for ${fundErrors} wallet(s) (RPC errors, retried next run)`);
+    const aiFindings = hits.flatMap((hit) => {
+      const rec = recorded.find((r) => r.code === hit.code);
+      if (!rec) return [];
+      const refs = hit.evidence.slice(0, 8).map((e) => ({ type: e.type, ref: e.ref }));
+      return [
+        { id: rec.findingIds[0], code: hit.code, kind: 'observed' as const, message: hit.observed, evidenceRefs: refs },
+        { id: rec.findingIds[1], code: hit.code, kind: 'inferred' as const, message: hit.inference, evidenceRefs: refs },
+      ].filter((f) => f.id);
+    });
+    try {
+      const ai = await budget.run('aiSummarize', { caseId, model: config.aiModel, findings: aiFindings.length }, async () =>
+        summarizeCase({ symbol: tok.symbol, mint, score, findings: aiFindings, missingData }),
+      );
+      headline = ai.headline;
+      summary = ai.summary +
+        (ai.uncertainties.length ? ` Uncertainties: ${ai.uncertainties.join('; ')}.` : '');
+    } catch (e) {
+      console.warn('[agent] aiSummarize failed, keeping template summary:', e instanceof Error ? e.message : e);
+    }
+  }
 
   await budget.run('closeCase', { caseId, score }, async () => ({ status: score >= config.feedThreshold ? 'flagged' : 'closed_no_pattern' }));
   await db.update(cases).set({
