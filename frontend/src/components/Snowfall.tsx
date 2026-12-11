@@ -33,7 +33,7 @@ export default function Snowfall() {
     const spawn = (initial: boolean): Flake => ({
       x: Math.random() * w,
       y: initial ? Math.random() * h : -6,
-      r: 0.8 + Math.random() * 2.4,
+      r: 0.4 + Math.random() * 1.2,
       speed: 0.35 + Math.random() * 1.1,
       drift: 0.4 + Math.random() * 1.2,
       phase: Math.random() * Math.PI * 2,
