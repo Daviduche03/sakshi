@@ -35,17 +35,15 @@ export default function WalletChip({
           {label}
         </a>
       </TooltipTrigger>
-      <TooltipContent className="flex w-[280px] max-w-[300px] flex-col items-stretch space-y-2 border-0 bg-neutral-900 p-3 text-neutral-100 shadow-xl">
-        <div className="flex flex-col gap-2">
-          <WalletAvatar address={address} className="size-10 rounded-xl" />
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold">{label}</div>
-            <div className="break-all font-mono text-[10px] opacity-60">{address}</div>
-          </div>
+      <TooltipContent className="flex w-[280px] max-w-[300px] flex-col items-stretch gap-2 border-0 bg-neutral-900 p-3 text-neutral-100 shadow-xl">
+        <WalletAvatar address={address} className="size-9 rounded-xl" />
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold leading-tight">{label}</div>
+          <div className="mt-0.5 break-all font-mono text-[10px] leading-tight opacity-60">{address}</div>
         </div>
-        {explanation && <p className="text-xs leading-relaxed opacity-90">{explanation}</p>}
-        {sub && <p className="text-xs opacity-70">{sub}</p>}
-        <div className="flex gap-3 pt-0.5 text-[11px] font-medium text-[#38bdf8]">
+        {explanation && <p className="text-xs leading-snug opacity-90">{explanation}</p>}
+        {sub && <p className="text-[11px] leading-snug opacity-70">{sub}</p>}
+        <div className="flex gap-3 text-[11px] font-medium text-[#38bdf8]">
           <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer" className="hover:underline">
             Solscan ↗
           </a>

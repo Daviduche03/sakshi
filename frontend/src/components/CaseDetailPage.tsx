@@ -363,7 +363,7 @@ export default function CaseDetailPage({
                                     {short(e.ref)}
                                   </a>
                                 </TooltipTrigger>
-                                <TooltipContent className="flex w-[280px] max-w-xs flex-col items-stretch space-y-1">
+                                <TooltipContent className="flex w-[280px] max-w-xs flex-col items-stretch gap-1.5">
                                   <div className="break-all font-mono text-[11px] opacity-80">{e.ref}</div>
                                   {(() => {
                                     const a = actors.find((x) => x.wallet === e.ref);
