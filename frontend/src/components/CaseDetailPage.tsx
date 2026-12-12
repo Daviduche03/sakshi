@@ -12,7 +12,7 @@ import WalletChip from './WalletChip';
 import WalletAvatar from './WalletAvatar';
 import { walletCodename } from '@/lib/walletName';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import WalletGraph from './WalletGraph';
+import CaseGraph from './CaseGraph';
 import ExitPanel from './ExitPanel';
 
 const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
@@ -471,7 +471,7 @@ export default function CaseDetailPage({
 
                 <TabsContent value="graph" className="pt-4">
                   <SectionIntro text={S(explanations?.graph)} />
-                  {detail.graph ? <WalletGraph graph={detail.graph} /> : <p className="text-sm text-muted-foreground">No graph data.</p>}
+                  {detail.graph ? <CaseGraph graph={detail.graph} labels={labelByWallet} /> : <p className="text-sm text-muted-foreground">No graph data.</p>}
                 </TabsContent>
 
                 <TabsContent value="exit" className="pt-4">

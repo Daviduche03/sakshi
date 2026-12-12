@@ -36,8 +36,8 @@ export default function WalletChip({
         </a>
       </TooltipTrigger>
       <TooltipContent className="max-w-[300px] space-y-2 border-0 bg-neutral-900 p-3 text-neutral-100 shadow-xl">
-        <div className="flex items-center gap-2.5">
-          <WalletAvatar address={address} className="size-9 rounded-lg" />
+        <div className="flex flex-col gap-2">
+          <WalletAvatar address={address} className="size-10 rounded-xl" />
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{label}</div>
             <div className="break-all font-mono text-[10px] opacity-60">{address}</div>
