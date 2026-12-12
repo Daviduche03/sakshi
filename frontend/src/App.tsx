@@ -60,7 +60,7 @@ export default function App() {
   const signalsCount = cases.reduce((s, c) => s + (c.codes?.length ?? 0), 0);
   const recentRows = [
     ...cases.map((c) => ({ type: 'Case' as const, id: c.id, name: c.token.symbol ?? short(c.token.mint), detail: `${c.score} · ${c.status.replaceAll('_', ' ')}`, at: c.updatedAt, view: 'cases' as SidebarView })),
-    ...traces.map((tr) => ({ type: 'Trace' as const, id: tr.id, name: tr.title ?? short(tr.input), detail: tr.kind, at: tr.createdAt, view: 'traces' as SidebarView })),
+    ...traces.map((tr) => ({ type: 'Trace' as const, id: tr.id, name: tr.title ?? short(tr.input), detail: tr.kind, at: tr.createdAt, view: 'cases' as SidebarView })),
   ].sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 8);
   const [view, setView] = useState<SidebarView>('overview');
 
@@ -138,16 +138,16 @@ export default function App() {
                   <CardDescription>Across all investigated cases</CardDescription>
                 </CardHeader>
               </Card>
-              <Card className="bg-sidebar" onClick={() => setView('traces')}>
+              <Card className="bg-sidebar" onClick={() => setView('cases')}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Zach traces</span>
+                    <span className="text-sm text-muted-foreground">Traced cases</span>
                     <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                       <WaypointsIcon className="size-4" />
                     </div>
                   </div>
                   <div className="text-3xl font-semibold">{traces.length}</div>
-                  <CardDescription>Transactions & wallets traced</CardDescription>
+                  <CardDescription>Opened by tracing a tx or wallet</CardDescription>
                 </CardHeader>
               </Card>
             </div>

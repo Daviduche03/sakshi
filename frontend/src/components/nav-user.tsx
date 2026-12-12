@@ -18,7 +18,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { ChevronsUpDownIcon, LayoutDashboardIcon, FolderSearchIcon, WaypointsIcon, ShieldCheckIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, LayoutDashboardIcon, FolderSearchIcon, ShieldCheckIcon } from 'lucide-react';
 import type { SidebarView } from '@/components/app-sidebar';
 
 export function NavUser({
@@ -81,10 +81,6 @@ export function NavUser({
               <DropdownMenuItem onClick={() => onNavigate?.('cases')}>
                 <FolderSearchIcon />
                 Cases
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onNavigate?.('traces')}>
-                <WaypointsIcon />
-                Traces
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

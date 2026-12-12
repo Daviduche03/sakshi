@@ -5,7 +5,6 @@ import {
   LayoutDashboardIcon,
   RadarIcon,
   UsersIcon,
-  WaypointsIcon,
 } from 'lucide-react';
 
 import { NavUser } from '@/components/nav-user';
@@ -27,7 +26,6 @@ export type SidebarView = 'overview' | 'cases' | 'traces' | 'actors' | 'watcher'
 
 const INVESTIGATE_ITEMS: { id: SidebarView; label: string; icon: typeof FolderSearchIcon }[] = [
   { id: 'cases', label: 'Cases', icon: FolderSearchIcon },
-  { id: 'traces', label: 'Traces', icon: WaypointsIcon },
   { id: 'actors', label: 'Actors', icon: UsersIcon },
 ];
 
