@@ -9,6 +9,7 @@ import { scoreHits } from './signals.js';
 import { collectWebIntel, webEvidenceForCase } from '../webintel/service.js';
 import { identifyActorsForCase } from '../actors/service.js';
 import { embedCaseById } from '../embeddings/service.js';
+import { generateCaseExplanations } from './explain.js';
 import { publishCaseEvent } from './events.js';
 
 /**
@@ -166,6 +167,15 @@ export async function runAgentLoop(caseId: string) {
       await logCall(caseId, 'embedCase', { caseId }, { embedded: ok }, Date.now() - started);
     } catch (e) {
       await logCall(caseId, 'embedCase', { caseId }, null, Date.now() - started, e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (hasAiKey()) {
+    const started = Date.now();
+    try {
+      const ex = await generateCaseExplanations(caseId);
+      await logCall(caseId, 'explainCase', { caseId }, ex, Date.now() - started);
+    } catch (e) {
+      await logCall(caseId, 'explainCase', { caseId }, null, Date.now() - started, e instanceof Error ? e.message : String(e));
     }
   }
   if (hasAiKey() && codes.length) {

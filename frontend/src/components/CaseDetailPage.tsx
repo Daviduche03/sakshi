@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeftIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -144,6 +144,7 @@ export default function CaseDetailPage({
   const c: any = detail?.case;
   const investigating = c?.status === 'investigating';
   const payload: any = (detail as any)?.payload;
+  const explanations: any = c?.explanations ?? null;
   const isToken = Boolean(detail?.token);
   const attrs: any = (detail?.token as any)?.raw?.data?.attributes ?? {};
   const poolAttrs: any = (detail?.token as any)?.raw?.included?.find((i: any) => i.type === 'pool')?.attributes ?? {};
@@ -303,6 +304,7 @@ export default function CaseDetailPage({
             </TabsList>
 
             <TabsContent value="findings" className="pt-4">
+              <SectionIntro text={explanations?.verdict} />
               {isToken ? (
                 investigating && !detail.findings?.length ? (
                   <div className="flex flex-col gap-3">
@@ -323,6 +325,11 @@ export default function CaseDetailPage({
                             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{a.explanation}</p>
                           ) : null;
                         })()}
+                        {f.kind === 'observed' && explanations?.findings?.find((x: any) => x.code === f.code)?.explanation && (
+                          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground/80">
+                            {explanations.findings.find((x: any) => x.code === f.code)?.explanation}
+                          </p>
+                        )}
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {(f.evidence ?? []).slice(0, 8).map((e: any) => (
                               <a
@@ -381,6 +388,7 @@ export default function CaseDetailPage({
             {isToken && (
               <>
                 <TabsContent value="holders" className="pt-4">
+                  <SectionIntro text={explanations?.holders} />
                   <HoldersBubbles holders={detail.holders ?? []} fundedBy={fundedBy} />
                   <div className="mt-4 flex flex-col">
                     {(detail.holders ?? []).slice(0, 10).map((h) => (
@@ -399,6 +407,7 @@ export default function CaseDetailPage({
                 </TabsContent>
 
                 <TabsContent value="traders" className="pt-4">
+                  <SectionIntro text={explanations?.traders} />
                   <div className="flex flex-col">
                     {(detail.traders ?? []).map((tr) => (
                       <div key={tr.wallet} className="flex items-center gap-3 py-1.5">
@@ -416,14 +425,17 @@ export default function CaseDetailPage({
                 </TabsContent>
 
                 <TabsContent value="graph" className="pt-4">
+                  <SectionIntro text={explanations?.graph} />
                   {detail.graph ? <WalletGraph graph={detail.graph} /> : <p className="text-sm text-muted-foreground">No graph data.</p>}
                 </TabsContent>
 
                 <TabsContent value="exit" className="pt-4">
+                  <SectionIntro text={explanations?.exit} />
                   <ExitPanel exit={detail.exit} error={detail.exitError} />
                 </TabsContent>
 
                 <TabsContent value="trades" className="pt-4">
+                  <SectionIntro text={explanations?.trades} />
                   <p className="mb-2 text-sm text-muted-foreground">
                     {detail.tradeStats?.buys ?? 0} buys · {detail.tradeStats?.sells ?? 0} sells · {fmtUsd(detail.tradeStats?.volumeUsd ?? null)} recorded
                   </p>
@@ -528,6 +540,16 @@ function FlowStat({ label, value, mono }: { label: string; value: string; mono?:
     <div>
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className={`mt-0.5 truncate text-lg font-semibold ${mono ? 'font-mono text-base' : ''}`}>{value}</div>
+    </div>
+  );
+}
+
+function SectionIntro({ text }: { text?: string | null }) {
+  if (!text) return null;
+  return (
+    <div className="mb-4 flex max-w-3xl gap-2">
+      <SparklesIcon className="mt-0.5 size-4 shrink-0 text-[#38bdf8]" />
+      <p className="text-[15px] leading-relaxed text-foreground/85">{text}</p>
     </div>
   );
 }

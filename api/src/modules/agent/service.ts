@@ -6,6 +6,7 @@ import {
 } from '../../core/db/schema.js';
 import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { embedCaseById } from '../embeddings/service.js';
+import { generateCaseExplanations } from './explain.js';
 import { publishCaseEvent } from './events.js';
 import {
   getOhlcv, getPoolTrades, getToken, getTopHolders, getTopTraders, num,
@@ -386,6 +387,14 @@ async function investigateDeterministic(caseId: string) {
       await budget.run('embedCase', { caseId }, async () => ({ embedded: await embedCaseById(caseId) }));
     } catch (e) {
       console.warn('[agent] embedCase failed (continuing):', e instanceof Error ? e.message : e);
+    }
+  }
+
+  if (hasAiKey()) {
+    try {
+      await budget.run('explainCase', { caseId }, async () => generateCaseExplanations(caseId));
+    } catch (e) {
+      console.warn('[agent] explainCase failed (continuing):', e instanceof Error ? e.message : e);
     }
   }
 

@@ -128,6 +128,7 @@ export const cases = pgTable('cases', {
   summary: text('summary'),
   payload: jsonb('payload'), // type-specific detail (trace report / profile)
   embedding: jsonb('embedding'), // number[] semantic vector of case text
+  explanations: jsonb('explanations'), // AI plain-English section explanations
   embeddingText: text('embedding_text'),
   openedBy: text('opened_by').default('agent').notNull(), // agent | user
   openedAt: timestamp('opened_at', { withTimezone: true })

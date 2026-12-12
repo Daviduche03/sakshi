@@ -40,7 +40,7 @@ export interface ExitData {
   peakReserveUsd: number | null; reserveDropPct: number | null; symbol: string | null;
 }
 export interface CaseDetail {
-  case: { id: string; tokenMint: string; status: string; score: number; headline: string | null; summary: string | null; openedBy: string; openedAt: string; updatedAt: string };
+  case: { id: string; tokenMint: string; status: string; score: number; headline: string | null; summary: string | null; openedBy: string; openedAt: string; updatedAt: string; explanations?: { verdict: string | null; findings: { code: string; explanation: string }[]; holders: string | null; traders: string | null; graph: string | null; exit: string | null; trades: string | null } | null };
   token: { mint: string; symbol: string | null; name: string | null; poolAddress: string; poolCreatedAt: string | null };
   findings: Finding[]; graph: GraphData; timeline: Candle[]; timelineError: string | null;
   peakReserveUsd: number | null; exit: ExitData | null; exitError: string | null;

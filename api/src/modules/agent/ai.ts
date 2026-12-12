@@ -247,6 +247,46 @@ export async function explainEntitiesAi(input: {
   return out;
 }
 
+const EXPLAIN_CASE_SYSTEM = `You write the plain-English explanations for a TRACE investigation case, for a reader who does NOT know crypto.
+You receive a verified digest of the case: verdict facts, findings, top holders, top traders, clusters/actors, trades, exit samples, web evidence titles, and data gaps.
+Write these sections (omit a section if its digest data is empty by returning null):
+- verdict: 2-4 sentences telling the whole story: what happened, in what order, why it matters. Like a ZachXBT thread opener.
+- findings: one entry per finding code present. Each: what was observed (translation of the finding), what it suggests, and what a human should check next. Include caveats from dataGaps where relevant.
+- holders: who controls the supply and why that matters (2-3 sentences). Name wallets by their actor explanation if provided.
+- traders: who made/lost money and what their trading pattern suggests.
+- graph: how the wallets connect (funders, clusters) in plain words.
+- exit: what a holder could still get out and why the impact haircut matters (only if exitSamples present).
+- trades: what the trading activity looks like (volume concentration, timing) in plain words.
+Rules: ONLY numbers/facts in the digest. Never invent people, dates, amounts, or identities. Identity names only as attributed reporting from webEvidence. Never accuse a person; describe wallets and transactions. Each section max 600 chars, verdict max 900.
+Respond ONLY JSON: {"verdict":string|null,"findings":[{"code":string,"explanation":string}],"holders":string|null,"traders":string|null,"graph":string|null,"exit":string|null,"trades":string|null}`;
+
+export interface CaseExplanations {
+  verdict: string | null;
+  findings: { code: string; explanation: string }[];
+  holders: string | null;
+  traders: string | null;
+  graph: string | null;
+  exit: string | null;
+  trades: string | null;
+}
+
+export async function explainCaseAi(digest: unknown): Promise<CaseExplanations> {
+  const raw = await chatJson<any>(EXPLAIN_CASE_SYSTEM, digest);
+  const findingsRaw = Array.isArray(raw?.findings) ? raw.findings : [];
+  return {
+    verdict: cleanStr(raw?.verdict, 900) || null,
+    findings: findingsRaw
+      .filter((f: any) => typeof f?.code === 'string' && cleanStr(f.explanation, 600))
+      .map((f: any) => ({ code: cleanStr(f.code, 40), explanation: cleanStr(f.explanation, 600) }))
+      .slice(0, 12),
+    holders: cleanStr(raw?.holders, 600) || null,
+    traders: cleanStr(raw?.traders, 600) || null,
+    graph: cleanStr(raw?.graph, 600) || null,
+    exit: cleanStr(raw?.exit, 600) || null,
+    trades: cleanStr(raw?.trades, 600) || null,
+  };
+}
+
 export async function narrateTrace(report: unknown): Promise<TraceNarrativeAi> {
   const raw = await chatJson<any>(TRACE_SYSTEM, report);
   const title = cleanStr(raw?.title, 110);
