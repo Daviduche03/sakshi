@@ -256,30 +256,34 @@ export default function CaseDetailPage({
 
           {/* Token info strip */}
           {isToken && (
-            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-y border-sidebar-border/60 py-3">
-              <InfoItem tip="Current price of one coin in US dollars." label="Price" value={fmtUsd(numOrNull(attrs.price_usd))} />
-              <InfoItem tip="Price × coins currently in circulation — what the market thinks all existing coins together are worth." label="Market cap" value={fmtUsd(numOrNull(attrs.market_cap_usd))} />
-              <InfoItem tip="Price × total eventual supply — the value if every planned coin already existed." label="FDV" value={fmtUsd(numOrNull(attrs.fdv_usd))} />
-              <InfoItem
-                label="Liquidity"
-                value={fmtUsd(latestSnap?.reserveUsd ? Number(latestSnap.reserveUsd) : null)}
-                sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
-              />
-              <InfoItem tip="Total dollars actually traded in the last 24 hours." label="24h volume" value={fmtUsd(latestSnap?.volume24hUsd ? Number(latestSnap.volume24hUsd) : (detail.tradeStats?.volumeUsd ?? null))} />
-              <InfoItem tip="Largest wallets we could list (exchanges and the pool itself excluded where labeled). The true holder count is usually higher." label="Holders shown" value={String(detail.holders?.length ?? 0)} />
-              <InfoItem tip="How long ago this trading pool was created — very new pools are the riskiest." label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
-              <div className="flex gap-4">
-                {(['m5', 'h1', 'h6', 'h24'] as const).map((k) => {
-                  const v = numOrNull(changes[k]);
-                  return (
-                    <div key={k}>
-                      <div className="text-[11px] text-muted-foreground">{k === 'm5' ? '5M' : k === 'h1' ? '1H' : k === 'h6' ? '6H' : '24H'}</div>
-                      <div className={`text-sm font-medium ${v === null ? 'text-muted-foreground' : v >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                        {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
+            <div className="mt-4 rounded-xl bg-sidebar px-5 py-4">
+              <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+                <div className="grid grid-cols-4 gap-x-8 gap-y-4">
+                  <InfoItem tip="Current price of one coin in US dollars." label="Price" value={fmtUsd(numOrNull(attrs.price_usd))} />
+                  <InfoItem tip="Price × coins currently in circulation — what the market thinks all existing coins together are worth." label="Market cap" value={fmtUsd(numOrNull(attrs.market_cap_usd))} />
+                  <InfoItem tip="Price × total eventual supply — the value if every planned coin already existed." label="FDV" value={fmtUsd(numOrNull(attrs.fdv_usd))} />
+                  <InfoItem
+                    label="Liquidity"
+                    value={fmtUsd(latestSnap?.reserveUsd ? Number(latestSnap.reserveUsd) : null)}
+                    sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
+                  />
+                  <InfoItem tip="Total dollars actually traded in the last 24 hours." label="24h volume" value={fmtUsd(latestSnap?.volume24hUsd ? Number(latestSnap.volume24hUsd) : (detail.tradeStats?.volumeUsd ?? null))} />
+                  <InfoItem tip="Largest wallets we could list (exchanges and the pool itself excluded where labeled). The true holder count is usually higher." label="Holders shown" value={String(detail.holders?.length ?? 0)} />
+                  <InfoItem tip="How long ago this trading pool was created — very new pools are the riskiest." label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
+                </div>
+                <div className="flex gap-4 sm:border-l sm:border-sidebar-border sm:pl-6">
+                  {(['m5', 'h1', 'h6', 'h24'] as const).map((k) => {
+                    const v = numOrNull(changes[k]);
+                    return (
+                      <div key={k}>
+                        <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{k === 'm5' ? '5M' : k === 'h1' ? '1H' : k === 'h6' ? '6H' : '24H'}</div>
+                        <div className={`text-sm font-semibold tabular-nums ${v === null ? 'text-muted-foreground' : v >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
@@ -574,14 +578,14 @@ function InfoItem({ label, value, sub, tip }: { label: string; value: string; su
       {tip ? (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="cursor-help text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2">{label}</span>
+            <span className="cursor-help text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase underline decoration-dotted underline-offset-2">{label}</span>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs"><p className="text-xs leading-relaxed">{tip}</p></TooltipContent>
         </Tooltip>
       ) : (
-        <div className="text-[11px] text-muted-foreground">{label}</div>
+        <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{label}</div>
       )}
-      <div className="text-sm font-medium">{value}</div>
+      <div className="text-sm font-semibold tabular-nums">{value}</div>
       {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </div>
   );
