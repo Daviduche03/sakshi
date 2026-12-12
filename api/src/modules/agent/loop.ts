@@ -9,6 +9,7 @@ import { scoreHits } from './signals.js';
 import { collectWebIntel, webEvidenceForCase } from '../webintel/service.js';
 import { identifyActorsForCase } from '../actors/service.js';
 import { embedCaseById } from '../embeddings/service.js';
+import { publishCaseEvent } from './events.js';
 
 /**
  * Agent decision loop: Muse Ember chooses which tools to call (within
@@ -81,14 +82,17 @@ export async function runAgentLoop(caseId: string) {
     for (const tc of toolCalls) {
       if (calls >= MAX_CALLS || ctx.closed) break;
       calls++;
+      publishCaseEvent(caseId, { type: 'tool-input-available', toolCallId: tc.id, toolName: tc.name, input: tc.args });
       const started = Date.now();
       let result: any;
       try {
         result = await dispatchTool(tc.name, tc.args, ctx);
         await logCall(caseId, tc.name, tc.args, result, Date.now() - started);
+        publishCaseEvent(caseId, { type: 'tool-output-available', toolCallId: tc.id, toolName: tc.name, output: result });
       } catch (e) {
         result = { error: e instanceof Error ? e.message : String(e) };
         await logCall(caseId, tc.name, tc.args, null, Date.now() - started, result.error);
+        publishCaseEvent(caseId, { type: 'tool-error', toolCallId: tc.id, toolName: tc.name, error: result.error });
       }
       messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result).slice(0, 6000) });
     }
@@ -187,5 +191,6 @@ export async function runAgentLoop(caseId: string) {
     }
   }
 
+  publishCaseEvent(caseId, { type: 'done', caseId, status: 'completed', score });
   return { caseId, score, codes, hits: ctx.hits?.length ?? 0, toolCalls: calls, funding: {} };
 }

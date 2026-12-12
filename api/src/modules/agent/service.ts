@@ -6,6 +6,7 @@ import {
 } from '../../core/db/schema.js';
 import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { embedCaseById } from '../embeddings/service.js';
+import { publishCaseEvent } from './events.js';
 import {
   getOhlcv, getPoolTrades, getToken, getTopHolders, getTopTraders, num,
   type PoolInfo,
@@ -41,6 +42,7 @@ class Budget {
         caseId: this.caseId, tool, input: input as any,
         output: summarizeOutput(output), ms: Date.now() - started,
       });
+      publishCaseEvent(this.caseId, { type: 'tool-output-available', toolName: tool, output: summarizeOutput(output) });
       return output;
     } catch (e) {
       await db.insert(agentToolCalls).values({
@@ -48,6 +50,7 @@ class Budget {
         ms: Date.now() - started,
         error: e instanceof Error ? e.message : String(e),
       });
+      publishCaseEvent(this.caseId, { type: 'tool-error', toolName: tool, error: e instanceof Error ? e.message : String(e) });
       throw e;
     }
   }
@@ -392,6 +395,7 @@ async function investigateDeterministic(caseId: string) {
     score, headline, summary, updatedAt: new Date(),
   }).where(eq(cases.id, caseId));
 
+  publishCaseEvent(caseId, { type: 'done', caseId, status: 'completed', score });
   return { caseId, score, codes, hits: hits.length, toolCalls: budget.count, funding: fundingResults };
 }
 

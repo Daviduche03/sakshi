@@ -72,6 +72,35 @@ casesRouter.get('/cases/:id/actors', async (req, res) => {
   }
 });
 
+casesRouter.get('/cases/:id/stream', async (req, res) => {
+  try {
+    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'case not found' });
+    const row = await findCaseById(req.params.id);
+    if (!row) return res.status(404).json({ error: 'case not found' });
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache',
+      connection: 'keep-alive',
+    });
+    const send = (e: unknown) => res.write(`data: ${JSON.stringify(e)}\n\n`);
+    send({ type: 'status', status: row.status, score: row.score, headline: row.headline });
+    if (row.status !== 'investigating') {
+      send({ type: 'done', caseId: row.id, status: row.status, score: row.score });
+      res.end();
+      return;
+    }
+    const { subscribeCaseEvents } = await import('../agent/events.js');
+    const unsub = subscribeCaseEvents(row.id, send);
+    const heartbeat = setInterval(() => res.write(': ping\n\n'), 15_000);
+    req.on('close', () => {
+      unsub();
+      clearInterval(heartbeat);
+    });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
 casesRouter.post('/cases', async (req, res) => {
   try {
     // Free-text resolution: semantic match first, then exact text match,
