@@ -5,6 +5,8 @@ import { traceTransaction, walletProfile } from '../tracer/service.js';
 import { saveTraceRun } from '../tracer/repository.js';
 import { rpcCall } from '../tracer/flow.js';
 import { firecrawlSearch } from '../webintel/client.js';
+import { searchCasesByText } from '../embeddings/service.js';
+import { hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
 import { cases as casesTable, tokens } from '../../core/db/schema.js';
@@ -68,35 +70,54 @@ casesRouter.get('/cases/:id/actors', async (req, res) => {
 
 casesRouter.post('/cases', async (req, res) => {
   try {
-    // Free-text resolution: match an existing case, else resolve via web search.
+    // Free-text resolution: semantic match first, then exact text match,
+    // then validated web resolution. Never regex-grab an unvalidated id.
     const textInput = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (textInput && !req.body?.subjectId && !req.body?.mint) {
+      if (hasGeminiKey()) {
+        try {
+          const matches = await searchCasesByText(textInput, 1);
+          if (matches[0] && matches[0].score >= 0.5) {
+            return res.status(200).json({
+              caseId: matches[0].caseId, matched: true, status: 'existing',
+              matchKind: 'semantic', matchScore: Math.round(matches[0].score * 1000) / 1000,
+            });
+          }
+        } catch (e) {
+          console.warn('[cases] semantic search failed, falling back:', e instanceof Error ? e.message : e);
+        }
+      }
       const like = `%${textInput}%`;
       const found = await db.select({ id: casesTable.id }).from(casesTable)
         .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
         .where(or(ilike(casesTable.headline, like), ilike(casesTable.subjectId, like), ilike(tokens.symbol, like), ilike(tokens.name, like)))
         .orderBy(desc(casesTable.updatedAt)).limit(1);
       if (found[0]) {
-        return res.status(200).json({ caseId: found[0].id, matched: true, status: 'existing' });
+        return res.status(200).json({ caseId: found[0].id, matched: true, status: 'existing', matchKind: 'text' });
       }
+      let resolved: string | null = null;
       if (hasFirecrawlKey()) {
         try {
           const results = await firecrawlSearch(textInput, { limit: 5 });
           const blob = results.map((r) => `${r.title ?? ''} ${r.url} ${r.description ?? ''} ${(r.markdown ?? '').slice(0, 2000)}`).join(' ');
-          const sigMatch = blob.match(/\b[1-9A-HJ-NP-Za-km-z]{64,88}\b/);
-          const addrMatch = blob.match(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/);
-          const resolved = sigMatch ? sigMatch[0] : addrMatch?.[0];
-          if (resolved) {
-            req.body = { subjectId: resolved };
-          } else {
-            return res.status(422).json({ error: 'Could not resolve that text to a token, wallet, or transaction. Paste an exact mint, wallet address, or transaction signature.' });
+          const candidates = [...blob.matchAll(/\b[1-9A-HJ-NP-Za-km-z]{32,88}\b/g)].map((m) => m[0]);
+          for (const cand of [...new Set(candidates)].slice(0, 5)) {
+            try {
+              if (cand.length >= 64) {
+                const tx = await rpcCall('getTransaction', [cand, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+                if (tx) { resolved = cand; break; }
+              } else {
+                const info = await rpcCall<any>('getAccountInfo', [cand, { encoding: 'jsonParsed' }]);
+                if (info?.value) { resolved = cand; break; }
+              }
+            } catch {}
           }
-        } catch {
-          return res.status(422).json({ error: 'Could not resolve that text to a token, wallet, or transaction. Paste an exact mint, wallet address, or transaction signature.' });
-        }
-      } else {
-        return res.status(422).json({ error: 'Could not resolve that text to an existing case. Paste an exact mint, wallet address, or transaction signature.' });
+        } catch {}
       }
+      if (!resolved) {
+        return res.status(422).json({ error: 'Could not resolve that to an existing case or a verified token, wallet, or transaction. Paste an exact mint, wallet address, or transaction signature.' });
+      }
+      req.body = { subjectId: resolved };
     }
 
     let subjectType = typeof req.body?.subjectType === 'string'

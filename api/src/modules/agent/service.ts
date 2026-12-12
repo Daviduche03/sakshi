@@ -4,7 +4,8 @@ import {
   agentToolCalls, cases, evidence as evidenceTable, findings, poolSnapshots,
   tokens, trades as tradesTable, walletActivity, wallets,
 } from '../../core/db/schema.js';
-import { config, hasAiKey } from '../../core/config.js';
+import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
+import { embedCaseById } from '../embeddings/service.js';
 import {
   getOhlcv, getPoolTrades, getToken, getTopHolders, getTopTraders, num,
   type PoolInfo,
@@ -360,6 +361,14 @@ export async function investigateCase(caseId: string) {
         (ai.uncertainties.length ? ` Uncertainties: ${ai.uncertainties.join('; ')}.` : '');
     } catch (e) {
       console.warn('[agent] aiSummarize failed, keeping template summary:', e instanceof Error ? e.message : e);
+    }
+  }
+
+  if (hasGeminiKey()) {
+    try {
+      await budget.run('embedCase', { caseId }, async () => ({ embedded: await embedCaseById(caseId) }));
+    } catch (e) {
+      console.warn('[agent] embedCase failed (continuing):', e instanceof Error ? e.message : e);
     }
   }
 

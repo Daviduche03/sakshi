@@ -45,6 +45,10 @@ export const config = {
   aiModel: envOr('AI_MODEL', 'muse-ember-1.1'),
   // Web intelligence: Firecrawl (search + scrape in one API).
   firecrawlApiKey: process.env.FIRECRAWL_API_KEY?.trim() || '',
+  // Embeddings: Gemini (free tier). 768-dim truncated+renormalized vectors.
+  geminiApiKey: process.env.GEMINI_API_KEY?.trim() || '',
+  geminiEmbedModel: envOr('GEMINI_EMBED_MODEL', 'gemini-embedding-001'),
+  embeddingDims: 768,
   firecrawlBaseUrl: envOr('FIRECRAWL_BASE_URL', 'https://api.firecrawl.dev/v2'),
   apiPort: Number(process.env.API_PORT ?? 3001),
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 5 * 60 * 1000),
@@ -58,3 +62,4 @@ export const config = {
 export const hasCoingeckoKey = () => config.coingeckoApiKey.trim().length > 0;
 export const hasAiKey = () => config.aiApiKey.trim().length > 0;
 export const hasFirecrawlKey = () => config.firecrawlApiKey.trim().length > 0;
+export const hasGeminiKey = () => config.geminiApiKey.trim().length > 0;

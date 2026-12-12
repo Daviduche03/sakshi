@@ -43,6 +43,13 @@
       "when": 1797069454208,
       "tag": "0005_certain_quicksilver",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797071176432,
+      "tag": "0006_known_the_fallen",
+      "breakpoints": true
     }
   ]
 }

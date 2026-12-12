@@ -127,6 +127,8 @@ export const cases = pgTable('cases', {
   headline: text('headline'),
   summary: text('summary'),
   payload: jsonb('payload'), // type-specific detail (trace report / profile)
+  embedding: jsonb('embedding'), // number[] semantic vector of case text
+  embeddingText: text('embedding_text'),
   openedBy: text('opened_by').default('agent').notNull(), // agent | user
   openedAt: timestamp('opened_at', { withTimezone: true })
     .defaultNow()
