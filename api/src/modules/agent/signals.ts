@@ -111,7 +111,7 @@ export function runSignals(input: SignalInput): SignalHit[] {
     });
     hits.push({
       code: 'EARLY_BUNDLE', severity: 'warning',
-      observed: `${earlyBuyers.length} distinct wallets bought within 10 seconds of pool creation (${earlyBuyers.slice(0, 6).map(short).join(', ')}${earlyBuyers.length > 6 ? ', …' : ''}).`,
+      observed: `${earlyBuyers.length} distinct wallets bought within 10 seconds of pool creation.`,
       inference: 'Possible coordination among the first buyers.',
       evidence: ev,
     });
@@ -132,7 +132,7 @@ export function runSignals(input: SignalInput): SignalHit[] {
     ev.push({ type: 'wallet', ref: c.funder, url: solscanAcct(c.funder), snapshot: { role: 'funder' } });
     hits.push({
       code: 'SHARED_FUNDER', severity: 'critical',
-      observed: `${c.wallets.length} wallets (${c.wallets.slice(0, 6).map(short).join(', ')}) were first funded by the same address ${short(c.funder)}.`,
+      observed: `${c.wallets.length} wallets were first funded by the same address (${short(c.funder)}).`,
       inference: 'Possible common control of these wallets. Funding shows the immediate funder only, not an ultimate owner.',
       evidence: ev,
     });
@@ -254,7 +254,7 @@ export function runSignals(input: SignalInput): SignalHit[] {
       if (inCluster.length >= 3) {
         hits.push({
           code: 'PNL_SKEW', severity: 'warning',
-          observed: `${inCluster.length} of the top 5 traders by realized profit belong to one funder cluster (${inCluster.map((t) => short(t.wallet)).join(', ')}).`,
+          observed: `${inCluster.length} of the top 5 traders by realized profit belong to one funder cluster.`,
           inference: 'Insiders in that cluster profited most.',
           evidence: inCluster.flatMap((t) => [
             { type: 'trader' as const, ref: t.wallet, url: solscanAcct(t.wallet), snapshot: { wallet: t.wallet, realizedPnlUsd: t.realizedPnlUsd } },
@@ -456,7 +456,7 @@ export function runSignals(input: SignalInput): SignalHit[] {
     if (total > 0 && totalTrades >= 100 && top3.length === 3 && topVol / total > 0.4) {
       hits.push({
         code: 'WASH_PATTERN', severity: 'warning',
-        observed: `Top 3 wallets account for ${((topVol / total) * 100).toFixed(1)}% of traded USD volume across ${totalTrades} fetched trades (${top3.map(([w]) => short(w)).join(', ')}).`,
+        observed: `Top 3 wallets account for ${((topVol / total) * 100).toFixed(1)}% of traded USD volume across ${totalTrades} fetched trades.`,
         inference: 'Inflated activity concentrated in few wallets.',
         evidence: top3.map(([w, v]) => ({
           type: 'wallet' as const, ref: w, url: solscanAcct(w),

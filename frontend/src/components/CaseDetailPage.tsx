@@ -33,6 +33,13 @@ interface ToolCall {
   output: any;
 }
 
+function cleanFindingText(message: string): string {
+  // Stored findings may embed truncated wallet lists like "(CAqR38...jQvN, ...)".
+  // The evidence pills below already carry those addresses - drop the
+  // parenthetical so the sentence reads cleanly.
+  return message.replace(/\s*\([^)]*…[^)]*\)/g, '');
+}
+
 function numOrNull(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
@@ -210,7 +217,7 @@ export default function CaseDetailPage({
               ) : (
                 <>
                   {c.headline && <p className="mt-3 text-base font-medium">{c.headline}</p>}
-                  {c.summary && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{c.summary}</p>}
+                  {c.summary && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{cleanFindingText(c.summary)}</p>}
                 </>
               )}
             </div>
@@ -309,7 +316,13 @@ export default function CaseDetailPage({
                       <div key={f.id} className="flex flex-wrap items-start gap-3">
                         <Badge variant={f.kind === 'observed' ? 'secondary' : 'outline'} className="mt-0.5 shrink-0">{f.kind}</Badge>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[15px] leading-relaxed">{f.message}</div>
+                          <div className="text-[15px] leading-relaxed">{cleanFindingText(f.message)}</div>
+                        {(() => {
+                          const a = actors.find((x) => (f.evidence ?? []).some((e: any) => e.ref === x.wallet));
+                          return a?.explanation ? (
+                            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{a.explanation}</p>
+                          ) : null;
+                        })()}
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {(f.evidence ?? []).slice(0, 8).map((e: any) => (
                               <a
