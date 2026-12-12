@@ -26,9 +26,11 @@ interface WalletNode {
 export default function HoldersBubbles({
   holders,
   fundedBy,
+  explanations,
 }: {
   holders: BubbleHolder[];
   fundedBy: Map<string, string | null>;
+  explanations?: Map<string, string | undefined>;
 }) {
   const { nodes, clusters, width, height } = useMemo(() => {
     const items = holders
@@ -102,7 +104,7 @@ export default function HoldersBubbles({
                 stroke="#0a0a0a"
                 strokeWidth={1}
               >
-                <title>{`${n.wallet} — ${n.pct.toFixed(2)}% of supply · ${clusterName}`}</title>
+                <title>{`${explanations?.get(n.wallet) ? `${explanations.get(n.wallet)}\n` : ''}${n.wallet} — ${n.pct.toFixed(2)}% of supply · ${clusterName}`}</title>
               </circle>
               {n.r >= 24 && (
                 <text x={n.x} y={n.y + (n.r >= 38 ? -2 : 4)} textAnchor="middle" fontSize={n.r >= 38 ? 12 : 10} fontWeight={600} fill="#0a0a0a" pointerEvents="none">

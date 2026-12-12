@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
 import CandleChart from './CandleChart';
 import HoldersBubbles from './HoldersBubbles';
+import WalletChip from './WalletChip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import WalletGraph from './WalletGraph';
 import ExitPanel from './ExitPanel';
 
@@ -238,17 +240,17 @@ export default function CaseDetailPage({
           {/* Token info strip */}
           {isToken && (
             <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 border-y border-sidebar-border/60 py-3">
-              <InfoItem label="Price" value={fmtUsd(numOrNull(attrs.price_usd))} />
-              <InfoItem label="Market cap" value={fmtUsd(numOrNull(attrs.market_cap_usd))} />
-              <InfoItem label="FDV" value={fmtUsd(numOrNull(attrs.fdv_usd))} />
+              <InfoItem tip="Current price of one coin in US dollars." label="Price" value={fmtUsd(numOrNull(attrs.price_usd))} />
+              <InfoItem tip="Price × coins currently in circulation — what the market thinks all existing coins together are worth." label="Market cap" value={fmtUsd(numOrNull(attrs.market_cap_usd))} />
+              <InfoItem tip="Price × total eventual supply — the value if every planned coin already existed." label="FDV" value={fmtUsd(numOrNull(attrs.fdv_usd))} />
               <InfoItem
                 label="Liquidity"
                 value={fmtUsd(latestSnap?.reserveUsd ? Number(latestSnap.reserveUsd) : null)}
                 sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
               />
-              <InfoItem label="24h volume" value={fmtUsd(latestSnap?.volume24hUsd ? Number(latestSnap.volume24hUsd) : (detail.tradeStats?.volumeUsd ?? null))} />
-              <InfoItem label="Holders shown" value={String(detail.holders?.length ?? 0)} />
-              <InfoItem label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
+              <InfoItem tip="Total dollars actually traded in the last 24 hours." label="24h volume" value={fmtUsd(latestSnap?.volume24hUsd ? Number(latestSnap.volume24hUsd) : (detail.tradeStats?.volumeUsd ?? null))} />
+              <InfoItem tip="Largest wallets we could list (exchanges and the pool itself excluded where labeled). The true holder count is usually higher." label="Holders shown" value={String(detail.holders?.length ?? 0)} />
+              <InfoItem tip="How long ago this trading pool was created — very new pools are the riskiest." label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
               <div className="flex gap-4">
                 {(['m5', 'h1', 'h6', 'h24'] as const).map((k) => {
                   const v = numOrNull(changes[k]);
@@ -332,16 +334,27 @@ export default function CaseDetailPage({
                         )}
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {(f.evidence ?? []).slice(0, 8).map((e: any) => (
-                              <a
-                                key={e.id}
-                                href={e.url ?? undefined}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                              >
-                                <span className="opacity-70">{e.type}</span>
-                                {short(e.ref)}
-                              </a>
+                              <Tooltip key={e.id}>
+                                <TooltipTrigger asChild>
+                                  <a
+                                    href={e.url ?? undefined}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                                  >
+                                    <span className="opacity-70">{e.type}</span>
+                                    {short(e.ref)}
+                                  </a>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-xs space-y-1">
+                                  <div className="break-all font-mono text-[11px] opacity-80">{e.ref}</div>
+                                  {(() => {
+                                    const a = actors.find((x) => x.wallet === e.ref);
+                                    return a?.explanation ? <p className="text-xs leading-relaxed">{a.explanation}</p> : null;
+                                  })()}
+                                  <div className="text-[11px] opacity-70">evidence type: {e.type}</div>
+                                </TooltipContent>
+                              </Tooltip>
                             ))}
                           </div>
                         </div>
@@ -389,17 +402,24 @@ export default function CaseDetailPage({
               <>
                 <TabsContent value="holders" className="pt-4">
                   <SectionIntro text={explanations?.holders} />
-                  <HoldersBubbles holders={detail.holders ?? []} fundedBy={fundedBy} />
+                  <HoldersBubbles
+                    holders={detail.holders ?? []}
+                    fundedBy={fundedBy}
+                    explanations={new Map(actors.map((a) => [a.wallet, a.explanation ?? undefined]))}
+                  />
                   <div className="mt-4 flex flex-col">
                     {(detail.holders ?? []).slice(0, 10).map((h) => (
-                      <div key={h.wallet} className="flex items-center gap-3 py-1.5">
-                        <a href={acctUrl(h.wallet)} target="_blank" rel="noreferrer" className="w-28 shrink-0 truncate font-mono text-sm hover:underline">{short(h.wallet)}</a>
-                        {h.label && <Badge variant="outline">{h.label}</Badge>}
-                        <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, h.pctSupply ?? 0)}%` }} />
+                      <div key={h.wallet} className="py-1.5">
+                        <div className="flex items-center gap-3">
+                          <WalletChip address={h.wallet} name={h.displayName} explanation={h.explanation} sub={`${h.pctSupply?.toFixed(1)}% of supply · ${fmtUsd(h.valueUsd)}`} />
+                          {h.label && <Badge variant="outline">{h.label}</Badge>}
+                          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, h.pctSupply ?? 0)}%` }} />
+                          </div>
+                          <span className="w-16 shrink-0 text-right text-sm">{h.pctSupply?.toFixed(1)}%</span>
+                          <span className="w-24 shrink-0 text-right text-sm text-muted-foreground">{fmtUsd(h.valueUsd)}</span>
                         </div>
-                        <span className="w-16 shrink-0 text-right text-sm">{h.pctSupply?.toFixed(1)}%</span>
-                        <span className="w-24 shrink-0 text-right text-sm text-muted-foreground">{fmtUsd(h.valueUsd)}</span>
+                        {h.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{h.explanation}</p>}
                       </div>
                     ))}
                     {!detail.holders?.length && <p className="text-sm text-muted-foreground">No holder data recorded.</p>}
@@ -410,14 +430,17 @@ export default function CaseDetailPage({
                   <SectionIntro text={explanations?.traders} />
                   <div className="flex flex-col">
                     {(detail.traders ?? []).map((tr) => (
-                      <div key={tr.wallet} className="flex items-center gap-3 py-1.5">
-                        <a href={acctUrl(tr.wallet)} target="_blank" rel="noreferrer" className="w-28 shrink-0 truncate font-mono text-sm hover:underline">{short(tr.wallet)}</a>
-                        <span className={`ml-auto shrink-0 text-sm font-medium ${(tr.realizedPnlUsd ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {tr.realizedPnlUsd !== null ? `${tr.realizedPnlUsd >= 0 ? '+' : '−'}${fmtUsd(Math.abs(tr.realizedPnlUsd))}` : '—'}
-                        </span>
-                        <span className="w-44 shrink-0 text-right text-xs text-muted-foreground">
-                          bought {fmtUsd(tr.totalBuyUsd)} · sold {fmtUsd(tr.totalSellUsd)}
-                        </span>
+                      <div key={tr.wallet} className="py-1.5">
+                        <div className="flex items-center gap-3">
+                          <WalletChip address={tr.wallet} name={tr.displayName} explanation={tr.explanation} />
+                          <span className={`ml-auto shrink-0 text-sm font-medium ${(tr.realizedPnlUsd ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                            {tr.realizedPnlUsd !== null ? `${tr.realizedPnlUsd >= 0 ? '+' : '−'}${fmtUsd(Math.abs(tr.realizedPnlUsd))}` : '—'}
+                          </span>
+                          <span className="w-44 shrink-0 text-right text-xs text-muted-foreground">
+                            bought {fmtUsd(tr.totalBuyUsd)} · sold {fmtUsd(tr.totalSellUsd)}
+                          </span>
+                        </div>
+                        {tr.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{tr.explanation}</p>}
                       </div>
                     ))}
                     {!detail.traders?.length && <p className="text-sm text-muted-foreground">No trader data recorded.</p>}
@@ -443,7 +466,7 @@ export default function CaseDetailPage({
                     {(detail.recentTrades ?? []).slice(0, 30).map((tr) => (
                       <div key={tr.txHash} className="flex items-center gap-3 py-1.5 text-sm">
                         <span className={`w-10 shrink-0 font-medium ${tr.kind === 'buy' ? 'text-emerald-400' : 'text-red-400'}`}>{tr.kind}</span>
-                        <a href={acctUrl(tr.wallet)} target="_blank" rel="noreferrer" className="w-28 shrink-0 truncate font-mono hover:underline">{short(tr.wallet)}</a>
+                        <WalletChip address={tr.wallet} />
                         <span className="ml-auto shrink-0">{fmtUsd(tr.volumeUsd)}</span>
                         <span className="w-36 shrink-0 text-right text-xs text-muted-foreground">{fmtTime(tr.blockTime)}</span>
                         <a href={txUrl(tr.txHash)} target="_blank" rel="noreferrer" className="shrink-0 font-mono text-xs text-muted-foreground hover:underline">{short(tr.txHash)}</a>
@@ -525,10 +548,19 @@ export default function CaseDetailPage({
   );
 }
 
-function InfoItem({ label, value, sub }: { label: string; value: string; sub?: string }) {
+function InfoItem({ label, value, sub, tip }: { label: string; value: string; sub?: string; tip?: string }) {
   return (
     <div>
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+      {tip ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="cursor-help text-[11px] text-muted-foreground underline decoration-dotted underline-offset-2">{label}</span>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs"><p className="text-xs leading-relaxed">{tip}</p></TooltipContent>
+        </Tooltip>
+      ) : (
+        <div className="text-[11px] text-muted-foreground">{label}</div>
+      )}
       <div className="text-sm font-medium">{value}</div>
       {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
     </div>
