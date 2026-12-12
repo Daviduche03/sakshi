@@ -37,6 +37,39 @@ export async function saveTraceRun(args: {
   return row;
 }
 
+export async function createPendingTraceCase(args: { kind: string; input: string }) {
+  const isWallet = args.kind === 'wallet';
+  const [row] = await db.insert(cases).values({
+    subjectType: args.kind,
+    subjectId: args.input,
+    kind: isWallet ? 'actor' : 'theft',
+    status: 'investigating',
+    score: 0,
+    headline: 'Tracing…',
+    openedBy: 'user',
+  }).returning();
+  return row;
+}
+
+export async function completeTraceCase(id: string, args: { title: string; severityLabel: string | null; report: unknown }) {
+  await db.update(cases).set({
+    status: 'completed',
+    headline: args.title,
+    severityLabel: args.severityLabel,
+    payload: args.report as any,
+    updatedAt: new Date(),
+  }).where(eq(cases.id, id));
+}
+
+export async function failTraceCase(id: string, errorMsg: string) {
+  await db.update(cases).set({
+    status: 'failed',
+    headline: 'Trace failed',
+    summary: errorMsg.slice(0, 500),
+    updatedAt: new Date(),
+  }).where(eq(cases.id, id));
+}
+
 export async function listTraceRuns(limit = 50) {
   const rows = await db
     .select({

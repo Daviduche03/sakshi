@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { fmtTime, short } from '@/lib/api';
+import { useCaseStore } from '@/lib/store';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type CaseKind = 'Rug' | 'Theft' | 'Actor';
 
@@ -23,21 +25,6 @@ interface UnifiedCase {
   codes: string[];
 }
 
-interface ApiCase {
-  id: string;
-  subjectType: string;
-  subjectId: string;
-  kind: string;
-  status: string;
-  score: number;
-  severityLabel: string | null;
-  headline: string | null;
-  openedBy: string;
-  openedAt: string;
-  codes: string[];
-  findingCount: number | null;
-  token: { symbol: string | null; mint: string } | null;
-}
 
 const FILTERS: ('All' | CaseKind)[] = ['All', 'Rug', 'Theft', 'Actor'];
 
@@ -48,24 +35,15 @@ function scoreClass(score: number | null): string {
   return 'text-muted-foreground';
 }
 
-export default function CasesPage() {
-  const [cases, setCases] = useState<ApiCase[]>([]);
+export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => void }) {
+  const cases = useCaseStore((s) => s.cases);
+  const loading = useCaseStore((s) => s.loadedAt === null);
+  const loadCases = useCaseStore((s) => s.loadCases);
   const [filter, setFilter] = useState<'All' | CaseKind>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const cRes = await fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-        if (!alive) return;
-        if (cRes?.cases) setCases(cRes.cases);
-      } catch {}
-    };
-    load();
-    return () => { alive = false; };
-  }, []);
+  useEffect(() => { loadCases(); }, [loadCases]);
 
   const all: UnifiedCase[] = useMemo(() => cases.map((c) => ({
       id: c.id,
@@ -139,10 +117,13 @@ export default function CasesPage() {
           <span className="w-36 shrink-0 text-right">Status</span>
           <span className="w-36 shrink-0 text-right">Opened</span>
         </div>
+        {loading && filtered.length === 0 && [0, 1, 2, 3].map((i) => (
+          <div key={i} className="px-4 py-3"><Skeleton className="h-10 w-full" /></div>
+        ))}
         {filtered.map((c) => (
           <button
             key={`${c.kind}-${c.id}`}
-            onClick={() => setSelectedId(c.id)}
+            onClick={() => { setSelectedId(c.id); onOpenCase(c.id); }}
             className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-sidebar-accent ${selectedId === c.id ? 'bg-sidebar-accent' : ''}`}
           >
             <span className="w-16 shrink-0">

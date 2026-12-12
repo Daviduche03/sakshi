@@ -2,11 +2,15 @@ import { Router } from 'express';
 import { UUID_RE, fail } from '../../core/http/respond.js';
 import { investigateCase, openCase } from '../agent/index.js';
 import { traceTransaction, walletProfile } from '../tracer/service.js';
-import { saveTraceRun } from '../tracer/repository.js';
+import { completeTraceCase, createPendingTraceCase, failTraceCase } from '../tracer/repository.js';
+import { collectWebIntel } from '../webintel/service.js';
+import { identifyActorsForCase } from '../actors/service.js';
+import { embedCaseById } from '../embeddings/service.js';
+import { narrateTrace } from '../agent/ai.js';
 import { rpcCall } from '../tracer/flow.js';
 import { firecrawlSearch } from '../webintel/client.js';
 import { searchCasesByText } from '../embeddings/service.js';
-import { hasGeminiKey } from '../../core/config.js';
+import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
 import { cases as casesTable, tokens } from '../../core/db/schema.js';
@@ -146,24 +150,62 @@ casesRouter.post('/cases', async (req, res) => {
         return res.status(400).json({ error: 'invalid Solana mint address' });
       }
       const opened = await openCase(subjectId, 'user');
-      const result = await investigateCase(opened.caseId);
-      return res.status(201).json({ ...opened, ...result });
+      // Kick off in the background: the caller gets 202 immediately and
+      // watches the case fill in (status investigating -> flagged/closed).
+      void investigateCase(opened.caseId).catch(async (e) => {
+        console.error('[cases] background investigation failed:', e);
+        await db.update(casesTable).set({
+          status: 'failed', headline: 'Investigation failed',
+          summary: (e instanceof Error ? e.message : String(e)).slice(0, 500),
+          updatedAt: new Date(),
+        }).where(eq(casesTable.id, opened.caseId)).catch(() => {});
+      });
+      return res.status(202).json({ ...opened, status: 'investigating', background: true });
     }
     if (subjectType === 'transaction' || subjectType === 'wallet') {
       const valid = subjectType === 'wallet'
         ? /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(subjectId)
         : /^[1-9A-HJ-NP-Za-km-z]{32,88}$/.test(subjectId);
       if (!valid) return res.status(400).json({ error: `invalid Solana ${subjectType} id` });
-      const report = subjectType === 'wallet'
-        ? await walletProfile(subjectId)
-        : await traceTransaction(subjectId);
-      const title = subjectType === 'wallet'
-        ? `${subjectId.slice(0, 6)}… wallet profile`
-        : (report as any).summary?.topExtractor
-          ? `${Number((report as any).summary.totalSolExtracted).toFixed(2)} SOL extracted · top ${(report as any).summary.topExtractor.address.slice(0, 6)}… (+${Number((report as any).summary.topExtractor.solDelta).toFixed(2)})`
-          : 'Transaction trace';
-      const saved = await saveTraceRun({ kind: subjectType, input: subjectId, title, report });
-      return res.status(201).json({ caseId: saved.id, subjectType, subjectId, kind: saved.kind, status: saved.status, report });
+      const pending = await createPendingTraceCase({ kind: subjectType, input: subjectId });
+      void (async () => {
+        try {
+          const report: any = subjectType === 'wallet'
+            ? await walletProfile(subjectId)
+            : await traceTransaction(subjectId);
+          if (subjectType === 'transaction' && hasAiKey()) {
+            try {
+              const n = await narrateTrace({
+                signature: report.signature, blockTime: report.blockTime,
+                totalSolExtracted: report.summary.totalSolExtracted,
+                topExtractor: report.summary.topExtractor, topSource: report.summary.topSource,
+                solGainers: report.solGainers.slice(0, 10), solLosers: report.solLosers.slice(0, 10),
+                tokenMovers: report.tokenMovers.slice(0, 10),
+                forwardHops: report.forwardHops.slice(0, 10), forwardErrors: report.forwardErrors.slice(0, 5),
+              });
+              report.narrative = { ...n, model: config.aiModel, generatedAt: new Date().toISOString() };
+            } catch {}
+          }
+          const title = subjectType === 'wallet'
+            ? `${subjectId.slice(0, 6)}… wallet profile`
+            : report.summary?.topExtractor
+              ? `${Number(report.summary.totalSolExtracted).toFixed(2)} SOL extracted · top ${report.summary.topExtractor.address.slice(0, 6)}… (+${Number(report.summary.topExtractor.solDelta).toFixed(2)})`
+              : 'Transaction trace';
+          const severityLabel = subjectType === 'transaction' && report.summary
+            ? `${Number(report.summary.totalSolExtracted).toFixed(2)} SOL extracted` : null;
+          await completeTraceCase(pending.id, { title, severityLabel, report });
+          try {
+            const top = report.summary?.topExtractor?.address;
+            await collectWebIntel({ caseId: pending.id, queries: subjectType === 'wallet' ? [`"${subjectId}" Solana wallet`] : [top ? `"${top}" Solana wallet` : '', `"${subjectId}" Solana`].filter(Boolean), perQueryLimit: 3, maxTotal: 6 });
+          } catch {}
+          try { await identifyActorsForCase(pending.id); } catch {}
+          try { await embedCaseById(pending.id); } catch {}
+        } catch (e) {
+          console.error('[cases] background trace failed:', e);
+          await failTraceCase(pending.id, e instanceof Error ? e.message : String(e)).catch(() => {});
+        }
+      })();
+      return res.status(202).json({ caseId: pending.id, subjectType, subjectId, kind: pending.kind, status: 'investigating', background: true });
     }
     return res.status(400).json({ error: 'expected {mint} or {subjectType: token|transaction|wallet, subjectId}' });
   } catch (e) {

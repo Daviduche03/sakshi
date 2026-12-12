@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCaseStore } from '@/lib/store';
 import {
   BookmarkIcon,
   FolderSearchIcon,
@@ -22,7 +22,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 
-export type SidebarView = 'overview' | 'cases' | 'traces' | 'actors' | 'watcher' | 'saved';
+export type SidebarView = 'overview' | 'cases' | 'traces' | 'actors' | 'watcher' | 'saved' | 'case';
 
 const INVESTIGATE_ITEMS: { id: SidebarView; label: string; icon: typeof FolderSearchIcon }[] = [
   { id: 'cases', label: 'Cases', icon: FolderSearchIcon },
@@ -34,13 +34,6 @@ const MONITOR_ITEMS: { id: SidebarView; label: string; icon: typeof RadarIcon }[
   { id: 'saved', label: 'Saved', icon: BookmarkIcon },
 ];
 
-interface RecentCase {
-  id: string;
-  score: number;
-  status: string;
-  subjectId: string;
-  token: { symbol: string | null; mint: string } | null;
-}
 
 export function AppSidebar({
   view,
@@ -50,21 +43,8 @@ export function AppSidebar({
   view: SidebarView;
   onNavigate: (view: SidebarView) => void;
 }) {
-  const [recent, setRecent] = useState<RecentCase[]>([]);
+  const recent = useCaseStore((s) => s.cases).slice(0, 4);
 
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const casesRes = await fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-        if (!alive) return;
-        if (casesRes?.cases) setRecent(casesRes.cases.slice(0, 4));
-      } catch {}
-    };
-    load();
-    const iv = setInterval(load, 30_000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
@@ -147,7 +127,7 @@ export function AppSidebar({
                       <FolderSearchIcon />
                       <span className="truncate">{c.token?.symbol ?? `${c.subjectId.slice(0, 6)}…`}</span>
                     </SidebarMenuButton>
-                    <SidebarMenuBadge>{c.score}</SidebarMenuBadge>
+                    <SidebarMenuBadge>{c.subjectType === 'token' ? c.score : '—'}</SidebarMenuBadge>
                   </SidebarMenuItem>
                 ))
               )}

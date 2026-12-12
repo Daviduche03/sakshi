@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react';
 
-interface CaseRow {
-  id: string; subjectType: string; subjectId: string; kind: string;
-  status: string; score: number; severityLabel: string | null;
-  headline: string | null; openedAt: string; updatedAt: string;
-  codes: string[]; token: { symbol: string | null; mint: string } | null;
-}
 import ChatPanel from './components/ChatPanel';
 import CasesPage from './components/CasesPage';
+import CaseDetailPage from './components/CaseDetailPage';
+import { useCaseStore } from '@/lib/store';
+import { Skeleton } from '@/components/ui/skeleton';
 import Snowfall from './components/Snowfall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +27,7 @@ const VIEW_LABELS: Record<SidebarView, string> = {
   actors: 'Actors',
   watcher: 'Watcher',
   saved: 'Saved',
+  case: 'Case',
 };
 
 export default function App() {
@@ -54,33 +52,27 @@ export default function App() {
           : { text: q };
       const res = await api.openCaseUnified(payload);
       setQuery('');
-      setNotice(
-        res.matched
-          ? `Matched existing case (${res.matchKind ?? 'existing'}${res.matchScore !== undefined ? ` · ${(Number(res.matchScore) * 100).toFixed(0)}%` : ''})`
-          : `Case opened${res.kind ? ` — ${res.kind}` : ''}`,
-      );
-      setView('cases');
+      if (res.caseId) {
+        setSelectedCaseId(res.caseId);
+        setView('case');
+      }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
     } finally {
       setSubmitting(false);
     }
   }
-  const [cases, setCases] = useState<CaseRow[]>([]);
+  const cases = useCaseStore((s) => s.cases);
+  const loading = useCaseStore((s) => s.loadedAt === null);
+  const loadCases = useCaseStore((s) => s.loadCases);
+  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const openCase = (id: string) => { setSelectedCaseId(id); setView('case'); };
 
   useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const cRes = await fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-        if (!alive) return;
-        if (cRes?.cases) setCases(cRes.cases);
-      } catch {}
-    };
-    load();
-    const iv = setInterval(load, 30_000);
-    return () => { alive = false; clearInterval(iv); };
-  }, []);
+    loadCases();
+    const iv = setInterval(() => loadCases(true), 30_000);
+    return () => clearInterval(iv);
+  }, [loadCases]);
 
   const flaggedCount = cases.filter((c) => c.status === 'flagged').length;
   const investigatingCount = cases.filter((c) => c.status === 'investigating').length;
@@ -90,7 +82,7 @@ export default function App() {
     id: c.id,
     name: c.token?.symbol ?? short(c.subjectId),
     detail: c.subjectType === 'token' ? `${c.score} · ${c.status.replaceAll('_', ' ')}` : (c.severityLabel ?? c.status),
-    at: c.updatedAt, view: 'cases' as SidebarView,
+    at: c.updatedAt, view: 'cases' as SidebarView, caseId: c.id,
   })).sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 8);
   const [view, setView] = useState<SidebarView>('overview');
 
@@ -154,7 +146,7 @@ export default function App() {
                       <FolderSearchIcon className="size-4" />
                     </div>
                   </div>
-                  <div className="text-3xl font-semibold">{cases.length}</div>
+                  {loading ? <Skeleton className="h-9 w-16" /> : <div className="text-3xl font-semibold">{cases.length}</div>}
                   <CardDescription>{flaggedCount} flagged · {investigatingCount} investigating</CardDescription>
                 </CardHeader>
               </Card>
@@ -166,7 +158,7 @@ export default function App() {
                       <ZapIcon className="size-4" />
                     </div>
                   </div>
-                  <div className="text-3xl font-semibold">{signalsCount}</div>
+                  {loading ? <Skeleton className="h-9 w-16" /> : <div className="text-3xl font-semibold">{signalsCount}</div>}
                   <CardDescription>Across all investigated cases</CardDescription>
                 </CardHeader>
               </Card>
@@ -178,7 +170,7 @@ export default function App() {
                       <WaypointsIcon className="size-4" />
                     </div>
                   </div>
-                  <div className="text-3xl font-semibold">{cases.filter((c) => c.subjectType !== 'token').length}</div>
+                  {loading ? <Skeleton className="h-9 w-16" /> : <div className="text-3xl font-semibold">{cases.filter((c) => c.subjectType !== 'token').length}</div>}
                   <CardDescription>Opened by tracing a tx or wallet</CardDescription>
                 </CardHeader>
               </Card>
@@ -194,7 +186,7 @@ export default function App() {
               {recentRows.map((r, i) => (
                 <button
                   key={`${r.type}-${r.id}`}
-                  onClick={() => setView(r.view)}
+                  onClick={() => openCase(r.caseId)}
                   className="flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors hover:bg-sidebar-accent"
                 >
                   <span className="w-16 shrink-0">
@@ -213,7 +205,9 @@ export default function App() {
             </div>
           </div>
           ) : view === 'cases' ? (
-            <CasesPage />
+            <CasesPage onOpenCase={openCase} />
+          ) : view === 'case' && selectedCaseId ? (
+            <CaseDetailPage caseId={selectedCaseId} onBack={() => setView('cases')} />
           ) : null}
         </SidebarInset>
         {chatOpen && <ChatPanel contextLabel="TRACE" onClose={() => setChatOpen(false)} />}
