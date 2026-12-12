@@ -229,11 +229,6 @@ export default function CaseDetailPage({
                   <span className="text-sm text-muted-foreground">running {liveTool}…</span>
                 )}
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">
-                <span className="font-mono">{short(c.subjectId)}</span>
-                {detail.token?.poolAddress ? <> · pool <span className="font-mono">{short(detail.token.poolAddress)}</span></> : null}
-                {' '}· opened {fmtTime(c.openedAt)} by {c.openedBy}
-              </p>
               {investigating ? (
                 <div className="mt-3 flex flex-col gap-2">
                   <Skeleton className="h-5 w-2/3" />
