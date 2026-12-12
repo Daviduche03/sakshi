@@ -23,6 +23,12 @@ export async function buildGraph(mint: string, poolAddress: string) {
   const acts = await db.select().from(walletActivity).where(eq(walletActivity.tokenMint, mint));
   const byWallet = new Map<string, { roles: Set<string>; pctSupply: number | null; realizedPnlUsd: number | null }>();
   for (const a of acts) {
+    // The pool/LP position is not a person: CoinGecko labels it "LP" and
+    // it usually tops the holder list. Drawing it as a whale defeats the
+    // whole point of the funding map.
+    const rawLabel = (a.raw as any)?.label;
+    if (a.wallet === poolAddress) continue;
+    if (typeof rawLabel === 'string' && /^LP$/i.test(rawLabel)) continue;
     const cur = byWallet.get(a.wallet) ?? { roles: new Set(), pctSupply: null, realizedPnlUsd: null };
     cur.roles.add(a.role);
     if (a.role === 'top_holder') cur.pctSupply = num(a.pctSupply);
