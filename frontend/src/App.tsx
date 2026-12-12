@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 
 interface CaseRow {
-  id: string; status: string; score: number; openedAt: string; updatedAt: string;
-  codes: string[]; token: { symbol: string | null; mint: string };
+  id: string; subjectType: string; subjectId: string; kind: string;
+  status: string; score: number; severityLabel: string | null;
+  headline: string | null; openedAt: string; updatedAt: string;
+  codes: string[]; token: { symbol: string | null; mint: string } | null;
 }
-interface TraceRow { id: string; kind: string; input: string; title: string | null; createdAt: string }
 import ChatPanel from './components/ChatPanel';
 import CasesPage from './components/CasesPage';
 import Snowfall from './components/Snowfall';
@@ -35,19 +36,14 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [cases, setCases] = useState<CaseRow[]>([]);
-  const [traces, setTraces] = useState<TraceRow[]>([]);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
       try {
-        const [cRes, tRes] = await Promise.all([
-          fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch('/api/traces').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]);
+        const cRes = await fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null);
         if (!alive) return;
         if (cRes?.cases) setCases(cRes.cases);
-        if (tRes?.traces) setTraces(tRes.traces);
       } catch {}
     };
     load();
@@ -58,10 +54,13 @@ export default function App() {
   const flaggedCount = cases.filter((c) => c.status === 'flagged').length;
   const investigatingCount = cases.filter((c) => c.status === 'investigating').length;
   const signalsCount = cases.reduce((s, c) => s + (c.codes?.length ?? 0), 0);
-  const recentRows = [
-    ...cases.map((c) => ({ type: 'Case' as const, id: c.id, name: c.token.symbol ?? short(c.token.mint), detail: `${c.score} · ${c.status.replaceAll('_', ' ')}`, at: c.updatedAt, view: 'cases' as SidebarView })),
-    ...traces.map((tr) => ({ type: 'Trace' as const, id: tr.id, name: tr.title ?? short(tr.input), detail: tr.kind, at: tr.createdAt, view: 'cases' as SidebarView })),
-  ].sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 8);
+  const recentRows = cases.map((c) => ({
+    type: c.kind === 'rug' ? 'Case' : c.kind === 'theft' ? 'Trace' : 'Actor',
+    id: c.id,
+    name: c.token?.symbol ?? short(c.subjectId),
+    detail: c.subjectType === 'token' ? `${c.score} · ${c.status.replaceAll('_', ' ')}` : (c.severityLabel ?? c.status),
+    at: c.updatedAt, view: 'cases' as SidebarView,
+  })).sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 8);
   const [view, setView] = useState<SidebarView>('overview');
 
   return (
@@ -117,7 +116,7 @@ export default function App() {
               <Card className="bg-sidebar" onClick={() => setView('cases')}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Rug cases</span>
+                    <span className="text-sm text-muted-foreground">Cases</span>
                     <div className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
                       <FolderSearchIcon className="size-4" />
                     </div>
@@ -146,7 +145,7 @@ export default function App() {
                       <WaypointsIcon className="size-4" />
                     </div>
                   </div>
-                  <div className="text-3xl font-semibold">{traces.length}</div>
+                  <div className="text-3xl font-semibold">{cases.filter((c) => c.subjectType !== 'token').length}</div>
                   <CardDescription>Opened by tracing a tx or wallet</CardDescription>
                 </CardHeader>
               </Card>

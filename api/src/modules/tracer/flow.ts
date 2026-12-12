@@ -34,10 +34,18 @@ export async function rpcCall<T = any>(method: string, params: unknown[]): Promi
 }
 
 export async function getTransactionParsed(signature: string): Promise<any> {
-  return rpcCall('getTransaction', [
-    signature,
-    { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
-  ]);
+  // Public RPC load-balances across nodes; a null result can be transient
+  // for older transactions. Retry a few times before declaring not-found.
+  let tx: any = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    tx = await rpcCall('getTransaction', [
+      signature,
+      { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 },
+    ]);
+    if (tx) return tx;
+    if (attempt < 2) await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+  }
+  return tx;
 }
 
 interface TokenBal {

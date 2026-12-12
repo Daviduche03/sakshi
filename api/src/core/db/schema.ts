@@ -18,6 +18,7 @@ export const caseStatus = pgEnum('case_status', [
   'flagged',
   'closed_no_pattern',
   'failed',
+  'completed',
 ]);
 
 export const tokens = pgTable('tokens', {
@@ -109,15 +110,23 @@ export const walletActivity = pgTable(
   (t) => [index('wallet_activity_token').on(t.tokenMint)],
 );
 
+/**
+ * Unified investigation file — the only entity. Everything is a case:
+ * subject is a token (rug), a transaction (theft), or a wallet (actor);
+ * tracing is the process run inside it, not a separate record type.
+ */
 export const cases = pgTable('cases', {
   id: uuid('id').defaultRandom().primaryKey(),
-  tokenMint: text('token_mint')
-    .notNull()
-    .references(() => tokens.mint, { onDelete: 'cascade' }),
+  subjectType: text('subject_type').default('token').notNull(), // token | transaction | wallet
+  subjectId: text('subject_id').notNull(), // mint | signature | wallet address
+  kind: text('kind').default('rug').notNull(), // rug | theft | actor
+  tokenMint: text('token_mint').references(() => tokens.mint, { onDelete: 'cascade' }),
   status: caseStatus('status').default('investigating').notNull(),
   score: integer('score').default(0).notNull(),
+  severityLabel: text('severity_label'),
   headline: text('headline'),
   summary: text('summary'),
+  payload: jsonb('payload'), // type-specific detail (trace report / profile)
   openedBy: text('opened_by').default('agent').notNull(), // agent | user
   openedAt: timestamp('opened_at', { withTimezone: true })
     .defaultNow()
@@ -156,21 +165,6 @@ export const evidence = pgTable('evidence', {
     .defaultNow()
     .notNull(),
 });
-
-export const traceRuns = pgTable(
-  'trace_runs',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    kind: text('kind').notNull(), // transaction | wallet
-    input: text('input').notNull(), // signature or wallet address
-    title: text('title'),
-    report: jsonb('report').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (t) => [index('trace_runs_created').on(t.createdAt)],
-);
 
 export const agentToolCalls = pgTable('agent_tool_calls', {
   id: uuid('id').defaultRandom().primaryKey(),

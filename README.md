@@ -143,7 +143,8 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 | `POST /api/cases` `{mint}` | Open + investigate a case on demand |
 | `GET /api/exit?mint=` | Exit exposure for any mint |
 | `POST /api/watcher/run` | Run one watcher cycle now (demo) |
-| `POST /api/trace/transaction` `{signature}` | Zach mode: reconstruct flow + forward hops, saved |
+| `POST /api/trace/transaction` `{signature}` | Zach mode: reconstruct flow + forward hops, saved as a Theft case |
+| `POST /api/cases` `{subjectType, subjectId}` | Unified case creation: token (rug) / transaction (theft) / wallet (actor) |
 | `POST /api/trace/wallet` `{address}` | Zach mode: wallet profile + DB links, saved |
 | `GET /api/traces`, `GET /api/trace/:id` | Saved Zach-mode traces |
 | `GET /api/health` | DB + key presence |

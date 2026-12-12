@@ -15,6 +15,20 @@
       "when": 1796990735434,
       "tag": "0001_adorable_beyonder",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797067459809,
+      "tag": "0002_magenta_lady_deathstrike",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797067593907,
+      "tag": "0003_fancy_lethal_legion",
+      "breakpoints": true
     }
   ]
 }

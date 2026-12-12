@@ -75,13 +75,16 @@ export async function listCases(opts: {
   for (const r of rows) {
     const codes = await findingCodes(r.c.id);
     out.push({
-      id: r.c.id, status: r.c.status, score: r.c.score, headline: r.c.headline,
-      summary: r.c.summary, openedBy: r.c.openedBy, openedAt: r.c.openedAt, updatedAt: r.c.updatedAt,
-      token: {
+      id: r.c.id, subjectType: r.c.subjectType, subjectId: r.c.subjectId, kind: r.c.kind,
+      status: r.c.status, score: r.c.score, severityLabel: r.c.severityLabel,
+      headline: r.c.headline, summary: r.c.summary, openedBy: r.c.openedBy,
+      openedAt: r.c.openedAt, updatedAt: r.c.updatedAt,
+      token: r.t ? {
         mint: r.t.mint, symbol: r.t.symbol, name: r.t.name,
         poolAddress: r.t.poolAddress, poolCreatedAt: r.t.poolCreatedAt,
-      },
-      codes, findingCount: await countFindings(r.c.id),
+      } : null,
+      codes,
+      findingCount: r.c.subjectType === 'token' ? await countFindings(r.c.id) : null,
     });
   }
   return out;
@@ -90,7 +93,16 @@ export async function listCases(opts: {
 export async function getCaseDetail(caseId: string) {
   const row = await findCaseById(caseId);
   if (!row) return null;
-  const tok = await findTokenByMint(row.tokenMint);
+  if (row.subjectType !== 'token') {
+    // Theft/Actor case: the trace report/profile is the payload.
+    return {
+      case: row, token: null, payload: row.payload, findings: [],
+      graph: null, timeline: [], timelineError: null,
+      snapshots: [], peakReserveUsd: null, exit: null, exitError: null, earlyWindow: null,
+      attribution: 'Data by Coingecko API',
+    };
+  }
+  const tok = await findTokenByMint(row.tokenMint ?? row.subjectId);
   if (!tok) return null;
   const withEvidence = await listFindingsWithEvidence(row.id);
   const snaps = await listSnapshotSeries(tok.poolAddress);
@@ -106,11 +118,11 @@ export async function getCaseDetail(caseId: string) {
   let exit: unknown = null;
   let exitError: string | null = null;
   try {
-    exit = await exitForMint(row.tokenMint, peak);
+    exit = await exitForMint(row.tokenMint ?? row.subjectId, peak);
   } catch (e) {
     exitError = e instanceof Error ? e.message : String(e);
   }
-  const graph = await buildGraph(row.tokenMint, tok.poolAddress);
+  const graph = await buildGraph(row.tokenMint ?? row.subjectId, tok.poolAddress);
   const earlyWindow = tok.poolCreatedAt
     ? {
         start: tok.poolCreatedAt,

@@ -23,24 +23,20 @@ interface UnifiedCase {
   codes: string[];
 }
 
-interface CaseRow {
+interface ApiCase {
   id: string;
+  subjectType: string;
+  subjectId: string;
+  kind: string;
   status: string;
   score: number;
+  severityLabel: string | null;
   headline: string | null;
   openedBy: string;
   openedAt: string;
-  findingCount: number;
   codes: string[];
-  token: { symbol: string | null; mint: string };
-}
-
-interface TraceRow {
-  id: string;
-  kind: string;
-  input: string;
-  title: string | null;
-  createdAt: string;
+  findingCount: number | null;
+  token: { symbol: string | null; mint: string } | null;
 }
 
 const FILTERS: ('All' | CaseKind)[] = ['All', 'Rug', 'Theft', 'Actor'];
@@ -53,8 +49,7 @@ function scoreClass(score: number | null): string {
 }
 
 export default function CasesPage() {
-  const [cases, setCases] = useState<CaseRow[]>([]);
-  const [traces, setTraces] = useState<TraceRow[]>([]);
+  const [cases, setCases] = useState<ApiCase[]>([]);
   const [filter, setFilter] = useState<'All' | CaseKind>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -63,49 +58,29 @@ export default function CasesPage() {
     let alive = true;
     const load = async () => {
       try {
-        const [cRes, tRes] = await Promise.all([
-          fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-          fetch('/api/traces').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]);
+        const cRes = await fetch('/api/cases').then((r) => (r.ok ? r.json() : null)).catch(() => null);
         if (!alive) return;
         if (cRes?.cases) setCases(cRes.cases);
-        if (tRes?.traces) setTraces(tRes.traces);
       } catch {}
     };
     load();
     return () => { alive = false; };
   }, []);
 
-  const all: UnifiedCase[] = useMemo(() => {
-    const rugCases: UnifiedCase[] = cases.map((c) => ({
+  const all: UnifiedCase[] = useMemo(() => cases.map((c) => ({
       id: c.id,
-      kind: 'Rug',
-      subject: c.token.symbol ?? short(c.token.mint),
-      subjectDetail: short(c.token.mint),
+      kind: c.kind === 'theft' ? 'Theft' : c.kind === 'actor' ? 'Actor' : 'Rug',
+      subject: c.token?.symbol ?? short(c.subjectId),
+      subjectDetail: c.token ? short(c.token.mint) : undefined,
       headline: c.headline ?? c.status.replaceAll('_', ' '),
-      scoreLabel: `${c.score}`,
-      scoreValue: c.score,
+      scoreLabel: c.subjectType === 'token' ? `${c.score}` : (c.severityLabel ?? (c.kind === 'theft' ? 'trace' : 'profile')),
+      scoreValue: c.subjectType === 'token' ? c.score : null,
       status: c.status.replaceAll('_', ' '),
       openedBy: c.openedBy === 'agent' ? 'agent' : 'you',
       openedAt: c.openedAt,
       findingsCount: c.findingCount,
       codes: c.codes ?? [],
-    }));
-    const traceCases: UnifiedCase[] = traces.map((tr) => ({
-      id: tr.id,
-      kind: tr.kind === 'wallet' ? 'Actor' : 'Theft',
-      subject: short(tr.input),
-      headline: tr.title ?? (tr.kind === 'wallet' ? 'Wallet profile' : 'Transaction trace'),
-      scoreLabel: tr.kind === 'wallet' ? 'profile' : 'trace',
-      scoreValue: null,
-      status: 'closed',
-      openedBy: 'you',
-      openedAt: tr.createdAt,
-      findingsCount: null,
-      codes: [],
-    }));
-    return [...rugCases, ...traceCases].sort((a, b) => +new Date(b.openedAt) - +new Date(a.openedAt));
-  }, [cases, traces]);
+    })), [cases]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

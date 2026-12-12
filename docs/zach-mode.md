@@ -25,7 +25,7 @@ exchanges/authorities have helped freeze stolen funds.
 4. Forward tracing: page the extractor's signature history back to the incident
    window (≤20×1000), scan the first 25 post-incident transactions for
    value-sending ones, report destinations + amounts + endpoint kinds.
-5. Every run persisted (`trace_runs` table) — the saved trace list is the beginning
+5. Every run persisted as a unified case (`cases` table, subject = transaction/wallet, kind = theft/actor, report in `payload`) — the saved trace list is the beginning
    of cross-incident memory: the same extractor address in two reports is visible by eye.
 
 **Live verification (11 Dec 2026):** the documented $ZACHXBT withdrawal tx
@@ -57,7 +57,7 @@ and an honest funding result (heavy-history wallet → unknown, never guessed).
 ## Roadmap to "as good as Zach"
 
 1. **Actor graph (next):** entity resolution across traces — same-cluster detection
-   over `trace_runs` + rug `wallets` (shared funders, shared destinations,
+   over unified `cases` payloads + rug `wallets` (shared funders, shared destinations,
    co-appearance), so "this extractor also appeared in case X" is automatic.
 2. **Deeper forward tracing:** follow value through swaps (token→SOL conversions
    as hops), bridge credits (CCTP), and consolidation points; label mixer/exchange

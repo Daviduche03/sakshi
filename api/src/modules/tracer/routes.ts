@@ -44,7 +44,7 @@ tracerRouter.post('/trace/transaction', async (req, res) => {
         : `${report.summary.totalSolExtracted.toFixed(2)} SOL moved`,
       report,
     });
-    res.status(201).json({ id: saved.id, createdAt: saved.createdAt, report, attribution: 'Data by Coingecko API' });
+    res.status(201).json({ id: saved.id, createdAt: saved.openedAt, report, attribution: 'Data by Coingecko API' });
   } catch (e) {
     fail(res, e);
   }
@@ -63,7 +63,7 @@ tracerRouter.post('/trace/wallet', async (req, res) => {
       title: `${address.slice(0, 6)}… · ${report.dbLinks.cases.length} case(s) · ${report.dbLinks.siblingsViaFunder.length + report.dbLinks.fundedByMe.length} linked wallet(s) in DB`,
       report,
     });
-    res.status(201).json({ id: saved.id, createdAt: saved.createdAt, report, attribution: 'Data by Coingecko API' });
+    res.status(201).json({ id: saved.id, createdAt: saved.openedAt, report, attribution: 'Data by Coingecko API' });
   } catch (e) {
     fail(res, e);
   }

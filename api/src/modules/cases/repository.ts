@@ -13,7 +13,7 @@ export async function listCasesWithTokens(limit = 100) {
   return db
     .select({ c: cases, t: tokens })
     .from(cases)
-    .innerJoin(tokens, eq(cases.tokenMint, tokens.mint))
+    .leftJoin(tokens, eq(cases.tokenMint, tokens.mint))
     .orderBy(desc(cases.openedAt))
     .limit(limit);
 }

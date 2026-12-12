@@ -5,8 +5,12 @@ export type TokenRow = typeof tokens.$inferSelect;
 
 export interface CaseListItem {
   id: string;
+  subjectType: string;
+  subjectId: string;
+  kind: string;
   status: CaseRow['status'];
   score: number;
+  severityLabel: string | null;
   headline: string | null;
   summary: string | null;
   openedBy: string;
@@ -18,7 +22,7 @@ export interface CaseListItem {
     name: string | null;
     poolAddress: string;
     poolCreatedAt: Date | null;
-  };
+  } | null;
   codes: string[];
-  findingCount: number;
+  findingCount: number | null;
 }

@@ -1,40 +1,73 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, ne } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
-import { traceRuns } from '../../core/db/schema.js';
+import { cases } from '../../core/db/schema.js';
 
+/**
+ * Traces are cases: a transaction subject becomes a Theft case, a wallet
+ * subject an Actor case. The full report lives in `payload`; headline is
+ * the list-facing title. (trace_runs was migrated into cases and dropped.)
+ */
 export async function saveTraceRun(args: {
-  kind: string;
+  kind: string; // transaction | wallet (subject types)
   input: string;
   title: string | null;
   report: unknown;
 }) {
+  const isWallet = args.kind === 'wallet';
+  const report: any = args.report as any;
+  const severityLabel = isWallet
+    ? null
+    : report?.summary?.totalSolExtracted !== undefined
+      ? `${Number(report.summary.totalSolExtracted).toFixed(2)} SOL extracted`
+      : null;
   const [row] = await db
-    .insert(traceRuns)
+    .insert(cases)
     .values({
-      kind: args.kind,
-      input: args.input,
-      title: args.title,
-      report: args.report as any,
+      subjectType: args.kind,
+      subjectId: args.input,
+      kind: isWallet ? 'actor' : 'theft',
+      status: 'completed',
+      score: 0,
+      severityLabel,
+      headline: args.title,
+      payload: args.report as any,
+      openedBy: 'user',
     })
     .returning();
   return row;
 }
 
 export async function listTraceRuns(limit = 50) {
-  return db
+  const rows = await db
     .select({
-      id: traceRuns.id,
-      kind: traceRuns.kind,
-      input: traceRuns.input,
-      title: traceRuns.title,
-      createdAt: traceRuns.createdAt,
+      id: cases.id,
+      subjectType: cases.subjectType,
+      subjectId: cases.subjectId,
+      headline: cases.headline,
+      openedAt: cases.openedAt,
     })
-    .from(traceRuns)
-    .orderBy(desc(traceRuns.createdAt))
+    .from(cases)
+    .where(ne(cases.subjectType, 'token'))
+    .orderBy(desc(cases.openedAt))
     .limit(limit);
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.subjectType === 'wallet' ? 'wallet' : 'transaction',
+    input: r.subjectId,
+    title: r.headline,
+    createdAt: r.openedAt,
+  }));
 }
 
 export async function getTraceRun(id: string) {
-  const [row] = await db.select().from(traceRuns).where(eq(traceRuns.id, id));
-  return row ?? null;
+  const [row] = await db.select().from(cases).where(eq(cases.id, id));
+  if (!row || row.subjectType === 'token') return null;
+  return {
+    id: row.id,
+    kind: row.subjectType,
+    input: row.subjectId,
+    title: row.headline,
+    report: row.payload,
+    createdAt: row.openedAt,
+  };
 }

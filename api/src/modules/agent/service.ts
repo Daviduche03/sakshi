@@ -106,8 +106,9 @@ export async function openCase(mint: string, openedBy: 'agent' | 'user' = 'agent
     .where(and(eq(cases.tokenMint, mint), inArray(cases.status, ['investigating', 'flagged'])))
     .orderBy(desc(cases.openedAt)).limit(1);
   if (active[0]) return { caseId: active[0].id, tokenMint: mint, poolAddress: pool.poolAddress };
-  const [row] = await db.insert(cases).values({ tokenMint: mint, openedBy })
-    .returning({ id: cases.id });
+  const [row] = await db.insert(cases).values({
+    tokenMint: mint, subjectType: 'token', subjectId: mint, kind: 'rug', openedBy,
+  }).returning({ id: cases.id });
   return { caseId: row.id, tokenMint: mint, poolAddress: pool.poolAddress };
 }
 
@@ -129,7 +130,8 @@ const HUMAN: Record<string, string> = {
 export async function investigateCase(caseId: string) {
   const [caseRow] = await db.select().from(cases).where(eq(cases.id, caseId));
   if (!caseRow) throw new Error(`case ${caseId} not found`);
-  const mint = caseRow.tokenMint;
+  if (caseRow.subjectType !== 'token') throw new Error('investigateCase only supports token (rug) cases; transaction/wallet subjects are traced via Zach mode');
+  const mint = caseRow.tokenMint ?? caseRow.subjectId;
   const budget = new Budget(caseId, config.maxToolCallsPerRun);
   await db.update(cases).set({ status: 'investigating', updatedAt: new Date() }).where(eq(cases.id, caseId));
 
