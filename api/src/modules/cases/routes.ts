@@ -3,6 +3,12 @@ import { UUID_RE, fail } from '../../core/http/respond.js';
 import { investigateCase, openCase } from '../agent/index.js';
 import { traceTransaction, walletProfile } from '../tracer/service.js';
 import { saveTraceRun } from '../tracer/repository.js';
+import { rpcCall } from '../tracer/flow.js';
+import { firecrawlSearch } from '../webintel/client.js';
+import { hasFirecrawlKey } from '../../core/config.js';
+import { db } from '../../core/db/client.js';
+import { cases as casesTable, tokens } from '../../core/db/schema.js';
+import { desc, eq, ilike, or } from 'drizzle-orm';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
 import { listActors } from '../actors/index.js';
 import { findCaseById } from './repository.js';
@@ -62,12 +68,57 @@ casesRouter.get('/cases/:id/actors', async (req, res) => {
 
 casesRouter.post('/cases', async (req, res) => {
   try {
-    const subjectType = typeof req.body?.subjectType === 'string'
+    // Free-text resolution: match an existing case, else resolve via web search.
+    const textInput = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+    if (textInput && !req.body?.subjectId && !req.body?.mint) {
+      const like = `%${textInput}%`;
+      const found = await db.select({ id: casesTable.id }).from(casesTable)
+        .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
+        .where(or(ilike(casesTable.headline, like), ilike(casesTable.subjectId, like), ilike(tokens.symbol, like), ilike(tokens.name, like)))
+        .orderBy(desc(casesTable.updatedAt)).limit(1);
+      if (found[0]) {
+        return res.status(200).json({ caseId: found[0].id, matched: true, status: 'existing' });
+      }
+      if (hasFirecrawlKey()) {
+        try {
+          const results = await firecrawlSearch(textInput, { limit: 5 });
+          const blob = results.map((r) => `${r.title ?? ''} ${r.url} ${r.description ?? ''} ${(r.markdown ?? '').slice(0, 2000)}`).join(' ');
+          const sigMatch = blob.match(/\b[1-9A-HJ-NP-Za-km-z]{64,88}\b/);
+          const addrMatch = blob.match(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/);
+          const resolved = sigMatch ? sigMatch[0] : addrMatch?.[0];
+          if (resolved) {
+            req.body = { subjectId: resolved };
+          } else {
+            return res.status(422).json({ error: 'Could not resolve that text to a token, wallet, or transaction. Paste an exact mint, wallet address, or transaction signature.' });
+          }
+        } catch {
+          return res.status(422).json({ error: 'Could not resolve that text to a token, wallet, or transaction. Paste an exact mint, wallet address, or transaction signature.' });
+        }
+      } else {
+        return res.status(422).json({ error: 'Could not resolve that text to an existing case. Paste an exact mint, wallet address, or transaction signature.' });
+      }
+    }
+
+    let subjectType = typeof req.body?.subjectType === 'string'
       ? req.body.subjectType
       : (typeof req.body?.mint === 'string' ? 'token' : '');
     const subjectId = typeof req.body?.subjectId === 'string'
       ? req.body.subjectId.trim()
       : (typeof req.body?.mint === 'string' ? req.body.mint.trim() : '');
+
+    // Auto-detect when only a bare id was given: long base58 = signature;
+    // 32-44 char address = mint if the account is a mint, else wallet.
+    if (!subjectType && subjectId) {
+      if (subjectId.length >= 64) {
+        subjectType = 'transaction';
+      } else {
+        subjectType = 'wallet';
+        try {
+          const info = await rpcCall<any>('getAccountInfo', [subjectId, { encoding: 'jsonParsed' }]);
+          if (info?.value?.data?.parsed?.type === 'mint') subjectType = 'token';
+        } catch {}
+      }
+    }
 
     if (subjectType === 'token') {
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(subjectId)) {
