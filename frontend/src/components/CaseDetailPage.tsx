@@ -162,7 +162,7 @@ export default function CaseDetailPage({
       ] as const);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-10">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-10">
       <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
         <ArrowLeftIcon /> Cases
       </Button>
@@ -281,8 +281,8 @@ export default function CaseDetailPage({
           )}
 
           {/* Tabs */}
-          <Tabs defaultValue="findings" className="mt-6">
-            <TabsList className="w-full justify-start overflow-x-auto">
+          <Tabs defaultValue="findings" className="mt-6 w-full min-w-0 flex-col">
+            <TabsList className="max-w-full justify-start overflow-x-auto">
               {tabs.map((tb) => (
                 <TabsTrigger key={tb.id} value={tb.id}>{tb.label}</TabsTrigger>
               ))}
@@ -299,7 +299,7 @@ export default function CaseDetailPage({
                 ) : detail.findings?.length ? (
                   <div className="flex flex-col gap-3">
                     {detail.findings.map((f: any) => (
-                      <div key={f.id} className="flex items-start gap-3">
+                      <div key={f.id} className="flex flex-wrap items-start gap-3">
                         <Badge variant={f.kind === 'observed' ? 'secondary' : 'outline'} className="mt-0.5 shrink-0">{f.kind}</Badge>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm">{f.message}</div>

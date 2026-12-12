@@ -67,5 +67,5 @@ export default function CandleChart({ candles }: { candles: Candle[] }) {
   if (!candles.length) {
     return <p className="py-10 text-center text-sm text-muted-foreground">No price candles available for this pool yet.</p>;
   }
-  return <div ref={ref} className="w-full" />;
+  return <div ref={ref} className="w-full min-w-0" />;
 }
