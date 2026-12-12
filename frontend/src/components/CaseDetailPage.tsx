@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
-import Timeline from './Timeline';
+import CandleChart from './CandleChart';
+import { TriangleAlertIcon } from 'lucide-react';
 import WalletGraph from './WalletGraph';
 import ExitPanel from './ExitPanel';
 import HoldersBubbles from './HoldersBubbles';
@@ -150,32 +151,59 @@ export default function CaseDetailPage({
 
           {detail.token && (
             <>
-              <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <StatCard label="Price" value={fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.price_usd))} />
-                <StatCard
-                  label="Market cap"
-                  value={fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.market_cap_usd) ?? numOrNull((detail.token as any)?.raw?.data?.attributes?.fdv_usd))}
-                  sub={(detail.token as any)?.raw?.data?.attributes?.market_cap_usd ? 'FDV:' : 'fully diluted'}
-                />
-                <StatCard
-                  label="Reserve now"
-                  value={fmtUsd(detail.snapshots?.length ? Number(detail.snapshots[detail.snapshots.length - 1].reserveUsd) : null)}
-                  sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
-                />
-                <StatCard
-                  label="Volume / trades"
-                  value={fmtUsd(detail.snapshots?.length ? Number(detail.snapshots[detail.snapshots.length - 1].volume24hUsd ?? 0) : (detail.tradeStats?.volumeUsd ?? null))}
-                  sub={detail.tradeStats ? `${detail.tradeStats.buys} buys · ${detail.tradeStats.sells} sells recorded` : undefined}
-                />
-              </div>
-
-              <Card className="mt-4 bg-sidebar">
-                <div className="px-4 py-3">
-                  <div className="text-sm font-medium">Price &amp; volume</div>
-                  <Timeline candles={detail.timeline} poolCreatedAt={detail.token.poolCreatedAt} />
-                  {detail.timelineError && <p className="text-xs text-muted-foreground">Timeline fetch failed: {detail.timelineError}</p>}
+              {c.score >= 40 && (
+                <div className="banner banner-warn mt-4 flex items-center gap-2">
+                  <TriangleAlertIcon className="size-4 shrink-0" />
+                  <span>
+                    <strong>Risk detected — score {c.score}/100.</strong>{' '}
+                    {[...new Set((detail.findings ?? []).map((f: any) => f.code))].join(' · ') || 'Signals triggered'} — see findings below.
+                  </span>
                 </div>
-              </Card>
+              )}
+
+              <div className="mt-4 grid gap-4 lg:grid-cols-3">
+                <Card className="bg-sidebar lg:col-span-2">
+                  <div className="px-4 py-3">
+                    <div className="flex items-baseline justify-between">
+                      <div className="text-sm font-medium">
+                        {detail.token.symbol ?? 'Token'}/USD <span className="font-normal text-muted-foreground">· minute candles</span>
+                      </div>
+                      <div className="text-sm text-muted-foreground">{fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.price_usd))}</div>
+                    </div>
+                    <CandleChart candles={detail.timeline} />
+                    {detail.timelineError && <p className="text-xs text-muted-foreground">Chart fetch failed: {detail.timelineError}</p>}
+                  </div>
+                </Card>
+
+                <Card className="bg-sidebar">
+                  <div className="px-4 py-3">
+                    <div className="flex items-center justify-between border-b border-sidebar-border/60 pb-2">
+                      <span className="text-sm text-muted-foreground">Price changes</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 border-b border-sidebar-border/60 py-2 text-center">
+                      {(['m5', 'h1', 'h6', 'h24'] as const).map((k) => {
+                        const v = numOrNull(((detail.token as any)?.raw?.included?.find((i: any) => i.type === 'pool')?.attributes?.price_change_percentage ?? {})[k]);
+                        return (
+                          <div key={k}>
+                            <div className="text-[11px] text-muted-foreground">{k === 'm5' ? '5M' : k === 'h1' ? '1H' : k === 'h6' ? '6H' : '24H'}</div>
+                            <div className={`text-sm font-medium ${v === null ? 'text-muted-foreground' : v >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                              {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <StatRow label="Market cap" value={fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.market_cap_usd))} />
+                    <StatRow label="FDV" value={fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.fdv_usd))} />
+                    <StatRow label="Liquidity (reserve)" value={fmtUsd(detail.snapshots?.length ? Number(detail.snapshots[detail.snapshots.length - 1].reserveUsd) : null)} sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined} />
+                    <StatRow label="24h volume" value={fmtUsd(detail.snapshots?.length ? Number(detail.snapshots[detail.snapshots.length - 1].volume24hUsd ?? 0) : (detail.tradeStats?.volumeUsd ?? null))} />
+                    <StatRow label="Trades recorded" value={detail.tradeStats ? `${detail.tradeStats.buys} buys · ${detail.tradeStats.sells} sells` : '—'} />
+                    <StatRow label="Top holders shown" value={String(detail.holders?.length ?? 0)} />
+                    <StatRow label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
+                    <StatRow label="Risk score" value={`${c.score} / 100`} />
+                  </div>
+                </Card>
+              </div>
 
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
                 <Card className="bg-sidebar">
@@ -401,14 +429,23 @@ function numOrNull(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+
+function StatRow({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <Card className="bg-sidebar">
-      <div className="px-4 py-3">
-        <div className="text-xs text-muted-foreground">{label}</div>
-        <div className="mt-0.5 truncate text-lg font-semibold">{value}</div>
-        {sub && <div className="truncate text-xs text-muted-foreground">{sub}</div>}
-      </div>
-    </Card>
+    <div className="flex items-baseline justify-between gap-3 border-b border-sidebar-border/60 py-2 text-sm last:border-0">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right font-medium">
+        {value}
+        {sub && <span className="block text-xs font-normal text-muted-foreground">{sub}</span>}
+      </span>
+    </div>
   );
+}
+
+function formatAge(iso: string): string {
+  const days = Math.floor((Date.now() - +new Date(iso)) / 86_400_000);
+  if (days < 1) return '<1 day';
+  if (days < 30) return `${days}d`;
+  if (days < 365) return `${Math.floor(days / 30)}mo`;
+  return `${(days / 365).toFixed(1)}y`;
 }
