@@ -44,7 +44,11 @@ export interface CaseDetail {
   token: { mint: string; symbol: string | null; name: string | null; poolAddress: string; poolCreatedAt: string | null };
   findings: Finding[]; graph: GraphData; timeline: Candle[]; timelineError: string | null;
   peakReserveUsd: number | null; exit: ExitData | null; exitError: string | null;
-  snapshots: { takenAt: string; reserveUsd: string | null }[];
+  snapshots: { takenAt: string; reserveUsd: string | null; priceUsd?: string | null; volume24hUsd?: string | null }[];
+  holders?: { wallet: string; pctSupply: number | null; valueUsd: number | null; label: string | null; realizedPnlUsd: number | null }[];
+  traders?: { wallet: string; realizedPnlUsd: number | null; totalBuyUsd: number | null; totalSellUsd: number | null }[];
+  recentTrades?: { txHash: string; wallet: string; kind: string; volumeUsd: number | null; blockTime: string; isAnomalous: boolean }[];
+  tradeStats?: { buys: number; sells: number; volumeUsd: number };
   earlyWindow: { start: string; end: string; wallets: string[] } | null;
   attribution: string;
 }

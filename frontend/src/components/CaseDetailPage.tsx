@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fmtTime, short, type CaseDetail } from '@/lib/api';
+import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
+import Timeline from './Timeline';
+import WalletGraph from './WalletGraph';
+import ExitPanel from './ExitPanel';
+import HoldersBubbles from './HoldersBubbles';
+
+const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
 
 interface ActorRow {
   wallet: string;
@@ -142,6 +148,124 @@ export default function CaseDetailPage({
             </div>
           </Card>
 
+          {detail.token && (
+            <>
+              <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <StatCard label="Price" value={fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.price_usd))} />
+                <StatCard
+                  label="Market cap"
+                  value={fmtUsd(numOrNull((detail.token as any)?.raw?.data?.attributes?.market_cap_usd) ?? numOrNull((detail.token as any)?.raw?.data?.attributes?.fdv_usd))}
+                  sub={(detail.token as any)?.raw?.data?.attributes?.market_cap_usd ? 'FDV:' : 'fully diluted'}
+                />
+                <StatCard
+                  label="Reserve now"
+                  value={fmtUsd(detail.snapshots?.length ? Number(detail.snapshots[detail.snapshots.length - 1].reserveUsd) : null)}
+                  sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
+                />
+                <StatCard
+                  label="Volume / trades"
+                  value={fmtUsd(detail.snapshots?.length ? Number(detail.snapshots[detail.snapshots.length - 1].volume24hUsd ?? 0) : (detail.tradeStats?.volumeUsd ?? null))}
+                  sub={detail.tradeStats ? `${detail.tradeStats.buys} buys · ${detail.tradeStats.sells} sells recorded` : undefined}
+                />
+              </div>
+
+              <Card className="mt-4 bg-sidebar">
+                <div className="px-4 py-3">
+                  <div className="text-sm font-medium">Price &amp; volume</div>
+                  <Timeline candles={detail.timeline} poolCreatedAt={detail.token.poolCreatedAt} />
+                  {detail.timelineError && <p className="text-xs text-muted-foreground">Timeline fetch failed: {detail.timelineError}</p>}
+                </div>
+              </Card>
+
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <Card className="bg-sidebar">
+                  <div className="px-4 py-3">
+                    <div className="text-sm font-medium">Holder bubbles</div>
+                    <HoldersBubbles
+                      holders={detail.holders ?? []}
+                      fundedBy={new Map((detail.graph?.nodes ?? []).map((n) => [n.address, n.fundedBy]))}
+                    />
+                  </div>
+                </Card>
+                <Card className="bg-sidebar">
+                  <div className="px-4 py-3">
+                    <div className="text-sm font-medium">Wallet graph</div>
+                    {detail.graph ? <WalletGraph graph={detail.graph} /> : <p className="text-sm text-muted-foreground">No graph data.</p>}
+                  </div>
+                </Card>
+              </div>
+
+              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                <Card className="bg-sidebar">
+                  <div className="px-4 py-3">
+                    <div className="text-sm font-medium">Top holders</div>
+                    <div className="mt-2 flex flex-col">
+                      {(detail.holders ?? []).slice(0, 10).map((h) => (
+                        <div key={h.wallet} className="flex items-center gap-3 py-1.5">
+                          <a href={acctUrl(h.wallet)} target="_blank" rel="noreferrer" className="w-28 shrink-0 truncate font-mono text-sm hover:underline">{short(h.wallet)}</a>
+                          {h.label && <Badge variant="outline">{h.label}</Badge>}
+                          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, h.pctSupply ?? 0)}%` }} />
+                          </div>
+                          <span className="w-16 shrink-0 text-right text-sm">{h.pctSupply?.toFixed(1)}%</span>
+                          <span className="w-24 shrink-0 text-right text-sm text-muted-foreground">{fmtUsd(h.valueUsd)}</span>
+                        </div>
+                      ))}
+                      {!detail.holders?.length && <p className="text-sm text-muted-foreground">No holder data recorded.</p>}
+                    </div>
+                  </div>
+                </Card>
+                <Card className="bg-sidebar">
+                  <div className="px-4 py-3">
+                    <div className="text-sm font-medium">Top traders (by realized PnL)</div>
+                    <div className="mt-2 flex flex-col">
+                      {(detail.traders ?? []).slice(0, 10).map((tr) => (
+                        <div key={tr.wallet} className="flex items-center gap-3 py-1.5">
+                          <a href={acctUrl(tr.wallet)} target="_blank" rel="noreferrer" className="w-28 shrink-0 truncate font-mono text-sm hover:underline">{short(tr.wallet)}</a>
+                          <span className={`ml-auto shrink-0 text-sm font-medium ${(tr.realizedPnlUsd ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                            {tr.realizedPnlUsd !== null ? `${tr.realizedPnlUsd >= 0 ? '+' : '−'}${fmtUsd(Math.abs(tr.realizedPnlUsd))}` : '—'}
+                          </span>
+                          <span className="w-44 shrink-0 text-right text-xs text-muted-foreground">
+                            bought {fmtUsd(tr.totalBuyUsd)} · sold {fmtUsd(tr.totalSellUsd)}
+                          </span>
+                        </div>
+                      ))}
+                      {!detail.traders?.length && <p className="text-sm text-muted-foreground">No trader data recorded.</p>}
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              <Card className="mt-4 bg-sidebar">
+                <div className="px-4 py-3">
+                  <div className="text-sm font-medium">Exit exposure</div>
+                  <ExitPanel exit={detail.exit} error={detail.exitError} />
+                </div>
+              </Card>
+
+              {!!detail.recentTrades?.length && (
+                <Card className="mt-4 bg-sidebar">
+                  <div className="px-4 py-3">
+                    <div className="text-sm font-medium">
+                      Recent trades <span className="font-normal text-muted-foreground">({detail.tradeStats?.buys ?? 0} buys · {detail.tradeStats?.sells ?? 0} sells · {fmtUsd(detail.tradeStats?.volumeUsd ?? null)} recorded)</span>
+                    </div>
+                    <div className="mt-2 flex max-h-72 flex-col overflow-y-auto">
+                      {detail.recentTrades.slice(0, 20).map((tr) => (
+                        <div key={tr.txHash} className="flex items-center gap-3 py-1.5 text-sm">
+                          <span className={`w-10 shrink-0 font-medium ${tr.kind === 'buy' ? 'text-emerald-400' : 'text-red-400'}`}>{tr.kind}</span>
+                          <a href={acctUrl(tr.wallet)} target="_blank" rel="noreferrer" className="w-28 shrink-0 truncate font-mono hover:underline">{short(tr.wallet)}</a>
+                          <span className="ml-auto shrink-0">{fmtUsd(tr.volumeUsd)}</span>
+                          <span className="w-36 shrink-0 text-right text-xs text-muted-foreground">{fmtTime(tr.blockTime)}</span>
+                          <a href={`https://solscan.io/tx/${tr.txHash}`} target="_blank" rel="noreferrer" className="shrink-0 font-mono text-xs text-muted-foreground hover:underline">{short(tr.txHash)}</a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </Card>
+              )}
+            </>
+          )}
+
           {payload?.summary && (
             <Card className="mt-4 bg-sidebar">
               <div className="px-4 py-3">
@@ -268,5 +392,23 @@ export default function CaseDetailPage({
         </>
       )}
     </div>
+  );
+}
+
+function numOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <Card className="bg-sidebar">
+      <div className="px-4 py-3">
+        <div className="text-xs text-muted-foreground">{label}</div>
+        <div className="mt-0.5 truncate text-lg font-semibold">{value}</div>
+        {sub && <div className="truncate text-xs text-muted-foreground">{sub}</div>}
+      </div>
+    </Card>
   );
 }

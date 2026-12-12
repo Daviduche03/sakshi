@@ -1,4 +1,4 @@
-import { asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import {
   agentToolCalls,
@@ -7,6 +7,8 @@ import {
   findings,
   poolSnapshots,
   tokens,
+  trades as tradesTable,
+  walletActivity,
 } from '../../core/db/schema.js';
 
 export async function listCasesWithTokens(limit = 100) {
@@ -75,4 +77,27 @@ export async function listTrace(caseId: string) {
     .from(agentToolCalls)
     .where(eq(agentToolCalls.caseId, caseId))
     .orderBy(asc(agentToolCalls.createdAt));
+}
+
+export async function listActivityByRole(tokenMint: string, role: string) {
+  return db.select().from(walletActivity)
+    .where(and(eq(walletActivity.tokenMint, tokenMint), eq(walletActivity.role, role)))
+    .orderBy(desc(walletActivity.pctSupply))
+    .limit(60);
+}
+
+export async function listRecentTrades(poolAddress: string, limit = 50) {
+  return db.select().from(tradesTable)
+    .where(eq(tradesTable.poolAddress, poolAddress))
+    .orderBy(desc(tradesTable.blockTime))
+    .limit(limit);
+}
+
+export async function getTradeStats(poolAddress: string) {
+  const [row] = await db.select({
+    buys: sql<number>`count(*) filter (where ${tradesTable.kind} = 'buy')::int`,
+    sells: sql<number>`count(*) filter (where ${tradesTable.kind} = 'sell')::int`,
+    volumeUsd: sql<number>`coalesce(sum(abs(${tradesTable.volumeUsd}::numeric)) filter (where ${tradesTable.volumeUsd} is not null), 0)::float8`,
+  }).from(tradesTable).where(eq(tradesTable.poolAddress, poolAddress));
+  return { buys: row?.buys ?? 0, sells: row?.sells ?? 0, volumeUsd: row?.volumeUsd ?? 0 };
 }

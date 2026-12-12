@@ -9,7 +9,10 @@ import {
   findCaseById,
   findTokenByMint,
   listCasesWithTokens,
+  getTradeStats,
+  listActivityByRole,
   listFindingsWithEvidence,
+  listRecentTrades,
   listSnapshotSeries,
   listTrace,
 } from './repository.js';
@@ -99,6 +102,7 @@ export async function getCaseDetail(caseId: string) {
       case: row, token: null, payload: row.payload, findings: [],
       graph: null, timeline: [], timelineError: null,
       snapshots: [], peakReserveUsd: null, exit: null, exitError: null, earlyWindow: null,
+      holders: [], traders: [], recentTrades: [], tradeStats: { buys: 0, sells: 0, volumeUsd: 0 },
       attribution: 'Data by Coingecko API',
     };
   }
@@ -123,6 +127,32 @@ export async function getCaseDetail(caseId: string) {
     exitError = e instanceof Error ? e.message : String(e);
   }
   const graph = await buildGraph(row.tokenMint ?? row.subjectId, tok.poolAddress);
+  const [holderRows, traderRows, recentTradeRows, tradeStats] = await Promise.all([
+    listActivityByRole(row.tokenMint ?? row.subjectId, 'top_holder'),
+    listActivityByRole(row.tokenMint ?? row.subjectId, 'top_trader'),
+    listRecentTrades(tok.poolAddress, 50),
+    getTradeStats(tok.poolAddress),
+  ]);
+  const holders = holderRows.map((r: any) => ({
+    wallet: r.wallet,
+    pctSupply: num(r.pctSupply),
+    valueUsd: num(r.raw?.value),
+    label: r.raw?.label ?? null,
+    realizedPnlUsd: num(r.realizedPnlUsd),
+  }));
+  const traders = traderRows
+    .map((r: any) => ({
+      wallet: r.wallet,
+      realizedPnlUsd: num(r.realizedPnlUsd),
+      totalBuyUsd: num(r.totalBuyUsd),
+      totalSellUsd: num(r.totalSellUsd),
+    }))
+    .sort((a, b) => (b.realizedPnlUsd ?? 0) - (a.realizedPnlUsd ?? 0))
+    .slice(0, 15);
+  const recentTrades = recentTradeRows.map((r: any) => ({
+    txHash: r.txHash, wallet: r.wallet, kind: r.kind,
+    volumeUsd: num(r.volumeUsd), blockTime: r.blockTime, isAnomalous: r.isAnomalous,
+  }));
   const earlyWindow = tok.poolCreatedAt
     ? {
         start: tok.poolCreatedAt,
@@ -134,6 +164,7 @@ export async function getCaseDetail(caseId: string) {
   return {
     case: row, token: tok, findings: withEvidence, graph, timeline, timelineError,
     snapshots: snaps, peakReserveUsd: peak, exit, exitError, earlyWindow,
+    holders, traders, recentTrades, tradeStats,
     attribution: 'Data by Coingecko API',
   };
 }
