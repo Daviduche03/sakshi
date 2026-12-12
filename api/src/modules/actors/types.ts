@@ -14,4 +14,5 @@ export interface ActorIdentityRow {
   confidence: 'high' | 'medium' | 'low';
   sources: { url: string; title: string | null; tier: string }[];
   note: string | null;
+  explanation?: string | null;
 }

@@ -214,6 +214,39 @@ export async function identifyActorsAi(input: {
   return out;
 }
 
+const EXPLAIN_SYSTEM = `You explain wallets to a reader who does NOT know crypto. For each entity you receive ONLY verified facts (address, role in this case, % of supply, profit, buy/sell totals, first-buy time, first funder + time, and web mentions with urls).
+Rules:
+- explanation: 1-3 plain sentences a beginner understands. Say what this wallet did, when, and why it matters in this case. Translate jargon ("holds 49% of all coins", "made $8.6M profit").
+- Use ONLY the facts given. Never invent dates, amounts, people, or links that are not in the input. If a fact is missing, say "we don't know ... yet" in plain words.
+- identityName: ONLY if a web mention for THIS entity explicitly links its address to a name/handle. Then also return those mention urls in sourceUrls. Otherwise identityName=null.
+- Never accuse a person; describe wallets and transactions.
+Output ONLY JSON: {"explanations":[{"wallet":string,"identityName":string|null,"explanation":string,"sourceUrls":string[]}]}`;
+
+export interface EntityExplanation {
+  identityName: string | null;
+  explanation: string;
+  sourceUrls: string[];
+}
+
+export async function explainEntitiesAi(input: {
+  entities: { wallet: string; kind: string; facts: Record<string, unknown>; mentions: { url: string; title: string | null; tier: string; excerpt: string }[] }[];
+}): Promise<Map<string, EntityExplanation>> {
+  const raw = await chatJson<any>(EXPLAIN_SYSTEM, input);
+  const out = new Map<string, EntityExplanation>();
+  const validWallets = new Set(input.entities.map((e) => e.wallet));
+  const validUrls = new Set(input.entities.flatMap((e) => e.mentions.map((m) => m.url)));
+  const list = Array.isArray(raw?.explanations) ? raw.explanations : [];
+  for (const a of list) {
+    if (!validWallets.has(a?.wallet)) continue;
+    const explanation = cleanStr(a.explanation, 500);
+    if (!explanation) continue;
+    const sourceUrls = cleanStrArray(a.sourceUrls, 5, 500).filter((u) => validUrls.has(u));
+    const identityName = sourceUrls.length ? cleanStr(a.identityName, 80) || null : null;
+    out.set(a.wallet, { identityName, explanation, sourceUrls });
+  }
+  return out;
+}
+
 export async function narrateTrace(report: unknown): Promise<TraceNarrativeAi> {
   const raw = await chatJson<any>(TRACE_SYSTEM, report);
   const title = cleanStr(raw?.title, 110);

@@ -21,6 +21,7 @@ interface ActorRow {
   confidence: string;
   sources: { url: string; title: string | null; tier: string }[];
   note: string | null;
+  explanation?: string | null;
 }
 
 interface ToolCall {
@@ -437,9 +438,13 @@ export default function CaseDetailPage({
                   {actors.map((a) => (
                     <div key={a.wallet} className="flex items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{a.displayName ?? a.wallet}</div>
-                        <div className="truncate font-mono text-xs text-muted-foreground">{short(a.wallet)}</div>
-                        {a.note && <div className="mt-1 text-xs text-muted-foreground">{a.note}</div>}
+                        {a.labelKind === 'reported' && a.displayName && (
+                          <div className="truncate text-sm font-medium">{a.displayName}</div>
+                        )}
+                        <div className="font-mono text-xs text-muted-foreground">{short(a.wallet)}</div>
+                        {(a.explanation ?? a.note) && (
+                          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{a.explanation ?? a.note}</p>
+                        )}
                         {a.sources?.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-2">
                             {a.sources.map((s) => (

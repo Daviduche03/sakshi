@@ -16,6 +16,7 @@ import {
   listSnapshotSeries,
   listTrace,
 } from './repository.js';
+import { listActors } from '../actors/repository.js';
 import type { CaseListItem } from './types.js';
 
 export async function buildGraph(mint: string, poolAddress: string) {
@@ -133,12 +134,16 @@ export async function getCaseDetail(caseId: string) {
     listRecentTrades(tok.poolAddress, 50),
     getTradeStats(tok.poolAddress),
   ]);
+  const actorRows = await listActors(caseId).catch(() => [] as any[]);
+  const explainByWallet = new Map((actorRows as any[]).map((a) => [a.wallet, a]));
   const holders = holderRows.map((r: any) => ({
     wallet: r.wallet,
     pctSupply: num(r.pctSupply),
     valueUsd: num(r.raw?.value),
     label: r.raw?.label ?? null,
     realizedPnlUsd: num(r.realizedPnlUsd),
+    explanation: explainByWallet.get(r.wallet)?.explanation ?? null,
+    displayName: explainByWallet.get(r.wallet)?.labelKind === 'reported' ? explainByWallet.get(r.wallet).displayName : null,
   }));
   const traders = traderRows
     .map((r: any) => ({
@@ -146,6 +151,8 @@ export async function getCaseDetail(caseId: string) {
       realizedPnlUsd: num(r.realizedPnlUsd),
       totalBuyUsd: num(r.totalBuyUsd),
       totalSellUsd: num(r.totalSellUsd),
+      explanation: explainByWallet.get(r.wallet)?.explanation ?? null,
+      displayName: explainByWallet.get(r.wallet)?.labelKind === 'reported' ? explainByWallet.get(r.wallet).displayName : null,
     }))
     .sort((a, b) => (b.realizedPnlUsd ?? 0) - (a.realizedPnlUsd ?? 0))
     .slice(0, 15);

@@ -212,6 +212,7 @@ export const actorIdentities = pgTable(
     confidence: text('confidence').notNull(), // high | medium | low
     sources: jsonb('sources').notNull().default([]),
     note: text('note'),
+    explanation: text('explanation'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

@@ -15,6 +15,7 @@ export async function replaceActorsForCase(caseId: string, rows: ActorIdentityRo
       confidence: r.confidence,
       sources: r.sources as any,
       note: r.note,
+      explanation: (r as any).explanation ?? null,
     })),
   );
 }
