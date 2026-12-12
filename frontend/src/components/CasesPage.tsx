@@ -20,6 +20,7 @@ interface UnifiedCase {
   openedBy: string;
   openedAt: string;
   findingsCount: number | null;
+  codes: string[];
 }
 
 interface CaseRow {
@@ -30,6 +31,7 @@ interface CaseRow {
   openedBy: string;
   openedAt: string;
   findingCount: number;
+  codes: string[];
   token: { symbol: string | null; mint: string };
 }
 
@@ -87,6 +89,7 @@ export default function CasesPage() {
       openedBy: c.openedBy === 'agent' ? 'agent' : 'you',
       openedAt: c.openedAt,
       findingsCount: c.findingCount,
+      codes: c.codes ?? [],
     }));
     const traceCases: UnifiedCase[] = traces.map((tr) => ({
       id: tr.id,
@@ -99,6 +102,7 @@ export default function CasesPage() {
       openedBy: 'you',
       openedAt: tr.createdAt,
       findingsCount: null,
+      codes: [],
     }));
     return [...rugCases, ...traceCases].sort((a, b) => +new Date(b.openedAt) - +new Date(a.openedAt));
   }, [cases, traces]);
@@ -171,6 +175,14 @@ export default function CasesPage() {
                 {c.subjectDetail && <span className="shrink-0 text-xs text-muted-foreground">{c.subjectDetail}</span>}
               </span>
               <span className="block truncate text-sm text-muted-foreground">{c.headline}</span>
+              {c.codes.length > 0 && (
+                <span className="mt-1 flex flex-wrap gap-1">
+                  {c.codes.slice(0, 3).map((code) => (
+                    <Badge key={code} variant="outline" className="h-5 px-1.5 text-[10px]">{code}</Badge>
+                  ))}
+                  {c.codes.length > 3 && <span className="text-xs text-muted-foreground">+{c.codes.length - 3}</span>}
+                </span>
+              )}
             </span>
             <span className="w-44 shrink-0 text-right">
               <span className={`text-sm font-semibold ${scoreClass(c.scoreValue)}`}>{c.scoreLabel}</span>{' '}
