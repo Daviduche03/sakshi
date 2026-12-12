@@ -257,33 +257,18 @@ export default function CaseDetailPage({
           {/* Token info strip */}
           {isToken && (
             <div className="mt-4 rounded-xl bg-sidebar px-5 py-4">
-              <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-                <div className="grid grid-cols-4 gap-x-8 gap-y-4">
-                  <InfoItem tip="Current price of one coin in US dollars." label="Price" value={fmtUsd(numOrNull(attrs.price_usd))} />
-                  <InfoItem tip="Price × coins currently in circulation — what the market thinks all existing coins together are worth." label="Market cap" value={fmtUsd(numOrNull(attrs.market_cap_usd))} />
-                  <InfoItem tip="Price × total eventual supply — the value if every planned coin already existed." label="FDV" value={fmtUsd(numOrNull(attrs.fdv_usd))} />
-                  <InfoItem
-                    label="Liquidity"
-                    value={fmtUsd(latestSnap?.reserveUsd ? Number(latestSnap.reserveUsd) : null)}
-                    sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
-                  />
-                  <InfoItem tip="Total dollars actually traded in the last 24 hours." label="24h volume" value={fmtUsd(latestSnap?.volume24hUsd ? Number(latestSnap.volume24hUsd) : (detail.tradeStats?.volumeUsd ?? null))} />
-                  <InfoItem tip="Largest wallets we could list (exchanges and the pool itself excluded where labeled). The true holder count is usually higher." label="Holders shown" value={String(detail.holders?.length ?? 0)} />
-                  <InfoItem tip="How long ago this trading pool was created — very new pools are the riskiest." label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
-                </div>
-                <div className="flex gap-4 sm:border-l sm:border-sidebar-border sm:pl-6">
-                  {(['m5', 'h1', 'h6', 'h24'] as const).map((k) => {
-                    const v = numOrNull(changes[k]);
-                    return (
-                      <div key={k}>
-                        <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{k === 'm5' ? '5M' : k === 'h1' ? '1H' : k === 'h6' ? '6H' : '24H'}</div>
-                        <div className={`text-sm font-semibold tabular-nums ${v === null ? 'text-muted-foreground' : v >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+                <InfoItem tip="Current price of one coin in US dollars." label="Price" value={fmtUsd(numOrNull(attrs.price_usd))} />
+                <InfoItem tip="Price × coins currently in circulation — what the market thinks all existing coins together are worth." label="Market cap" value={fmtUsd(numOrNull(attrs.market_cap_usd))} />
+                <InfoItem tip="Price × total eventual supply — the value if every planned coin already existed." label="FDV" value={fmtUsd(numOrNull(attrs.fdv_usd))} />
+                <InfoItem
+                  label="Liquidity"
+                  value={fmtUsd(latestSnap?.reserveUsd ? Number(latestSnap.reserveUsd) : null)}
+                  sub={detail.peakReserveUsd ? `peak ${fmtUsd(detail.peakReserveUsd)}` : undefined}
+                />
+                <InfoItem tip="Total dollars actually traded in the last 24 hours." label="24h volume" value={fmtUsd(latestSnap?.volume24hUsd ? Number(latestSnap.volume24hUsd) : (detail.tradeStats?.volumeUsd ?? null))} />
+                <InfoItem tip="Largest wallets we could list (exchanges and the pool itself excluded where labeled). The true holder count is usually higher." label="Holders shown" value={String(detail.holders?.length ?? 0)} />
+                <InfoItem tip="How long ago this trading pool was created — very new pools are the riskiest." label="Pool age" value={detail.token.poolCreatedAt ? formatAge(detail.token.poolCreatedAt) : '—'} />
               </div>
             </div>
           )}
@@ -301,11 +286,26 @@ export default function CaseDetailPage({
           {/* Chart — center stage for token cases */}
           {isToken && (
             <div className="mt-4">
-              <div className="flex items-baseline justify-between">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <div className="text-sm font-medium text-muted-foreground">
                   {detail.token?.symbol ?? 'Token'}/USD · minute candles
                 </div>
-                <div className="text-sm text-muted-foreground">{fmtUsd(numOrNull(attrs.price_usd))}</div>
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  {(['m5', 'h1', 'h6', 'h24'] as const).map((k) => {
+                    const v = numOrNull(changes[k]);
+                    return (
+                      <span key={k} className="flex items-baseline gap-1 text-xs tabular-nums">
+                        <span className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                          {k === 'm5' ? '5M' : k === 'h1' ? '1H' : k === 'h6' ? '6H' : '24H'}
+                        </span>
+                        <span className={`font-semibold ${v === null ? 'text-muted-foreground' : v >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`}
+                        </span>
+                      </span>
+                    );
+                  })}
+                  <span className="text-sm text-muted-foreground">{fmtUsd(numOrNull(attrs.price_usd))}</span>
+                </div>
               </div>
               <CandleChart candles={detail.timeline} />
               {detail.timelineError && <p className="text-xs text-muted-foreground">Chart fetch failed: {detail.timelineError}</p>}
