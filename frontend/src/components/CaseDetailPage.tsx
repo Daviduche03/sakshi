@@ -308,10 +308,17 @@ export default function CaseDetailPage({
                       <div key={f.id} className="flex flex-wrap items-start gap-3">
                         <Badge variant={f.kind === 'observed' ? 'secondary' : 'outline'} className="mt-0.5 shrink-0">{f.kind}</Badge>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm">{f.message}</div>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {(f.evidence ?? []).slice(0, 5).map((e: any) => (
-                              <a key={e.id} href={e.url ?? undefined} target="_blank" rel="noreferrer" className="font-mono text-xs text-muted-foreground underline-offset-2 hover:underline">
+                          <div className="text-[15px] leading-relaxed">{f.message}</div>
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {(f.evidence ?? []).slice(0, 8).map((e: any) => (
+                              <a
+                                key={e.id}
+                                href={e.url ?? undefined}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                              >
+                                <span className="opacity-70">{e.type}</span>
                                 {short(e.ref)}
                               </a>
                             ))}
