@@ -134,7 +134,8 @@ export default function CasesPage() {
           <span className="min-w-0 flex-1">Case</span>
           <span className="w-48 shrink-0">Signals</span>
           <span className="w-20 shrink-0 text-right">Findings</span>
-          <span className="w-40 shrink-0 text-right">Score / Status</span>
+          <span className="w-20 shrink-0 text-right">Score</span>
+          <span className="w-36 shrink-0 text-right">Status</span>
           <span className="w-36 shrink-0 text-right">Opened</span>
         </div>
         {filtered.map((c) => (
@@ -152,6 +153,9 @@ export default function CasesPage() {
                 {c.subjectDetail && <span className="shrink-0 text-xs text-muted-foreground">{c.subjectDetail}</span>}
               </span>
               <span className="block truncate text-sm text-muted-foreground">{c.headline}</span>
+              {c.findingsCount !== null && (
+                <span className="block truncate text-xs text-muted-foreground">{c.findingsCount} findings · by {c.openedBy}</span>
+              )}
             </span>
             <span className="w-48 shrink-0 truncate text-xs text-muted-foreground" title={c.codes.join(', ')}>
               {c.codes.length ? c.codes.join(' · ') : '—'}
@@ -159,13 +163,8 @@ export default function CasesPage() {
             <span className="w-20 shrink-0 text-right text-sm text-muted-foreground">
               {c.findingsCount ?? '—'}
             </span>
-            <span className="w-40 shrink-0 text-right">
-              <span className={`text-sm font-semibold ${scoreClass(c.scoreValue)}`}>{c.scoreLabel}</span>{' '}
-              <span className="text-sm text-muted-foreground">· {c.status}</span>
-              {c.findingsCount !== null && (
-                <span className="block text-xs text-muted-foreground">{c.findingsCount} findings · by {c.openedBy}</span>
-              )}
-            </span>
+            <span className={`w-20 shrink-0 text-right text-sm font-semibold ${scoreClass(c.scoreValue)}`}>{c.scoreLabel}</span>
+            <span className="w-36 shrink-0 text-right text-sm text-muted-foreground">{c.status}</span>
             <span className="w-36 shrink-0 text-right text-sm text-muted-foreground">{fmtTime(c.openedAt)}</span>
           </button>
         ))}
