@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
-import { cases, walletActivity, wallets } from '../../core/db/schema.js';
+import { cases, tokens, walletActivity, wallets } from '../../core/db/schema.js';
 import { hasAiKey } from '../../core/config.js';
 import { identifyActorsAi } from '../agent/ai.js';
 import { listWebEvidence } from '../webintel/repository.js';
@@ -55,8 +55,13 @@ export async function buildClustersForCase(caseRow: any): Promise<ActorCluster[]
       statsLabel: `Cluster · ${ws.length} wallets · shared funder ${short(funder)}`,
     });
   }
+  const tokRow = caseRow.tokenMint
+    ? (await db.select({ poolAddress: tokens.poolAddress }).from(tokens).where(eq(tokens.mint, caseRow.tokenMint)))[0]
+    : null;
   const holderRows = acts
-    .filter((a) => a.role === 'top_holder' && a.pctSupply)
+    .filter((a) => a.role === 'top_holder' && a.pctSupply
+      && a.wallet !== tokRow?.poolAddress
+      && !/^LP$/i.test(((a.raw as any)?.label ?? '') as string))
     .sort((a, b) => Number(b.pctSupply) - Number(a.pctSupply));
   const top = holderRows[0];
   if (top && Number(top.pctSupply) >= 5) {

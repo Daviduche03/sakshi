@@ -68,11 +68,11 @@ function summarizeOutput(output: unknown): any {
   return output ?? null;
 }
 
-function topPool(pools: PoolInfo[]): PoolInfo | null {
+export function topPool(pools: PoolInfo[]): PoolInfo | null {
   return [...pools].sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0))[0] ?? null;
 }
 
-async function upsertToken(mint: string, tok: Awaited<ReturnType<typeof getToken>>) {
+export async function upsertToken(mint: string, tok: Awaited<ReturnType<typeof getToken>>) {
   const pool = topPool(tok.pools);
   if (!pool?.poolAddress) throw new Error(`no pool found for token ${mint}`);
   await db.insert(tokens).values({
@@ -86,7 +86,7 @@ async function upsertToken(mint: string, tok: Awaited<ReturnType<typeof getToken
   return pool;
 }
 
-async function insertSnapshot(pool: PoolInfo) {
+export async function insertSnapshot(pool: PoolInfo) {
   await db.insert(poolSnapshots).values({
     poolAddress: pool.poolAddress,
     reserveUsd: pool.reserveUsd?.toString() ?? null,
@@ -116,7 +116,7 @@ export async function openCase(mint: string, openedBy: 'agent' | 'user' = 'agent
   return { caseId: row.id, tokenMint: mint, poolAddress: pool.poolAddress };
 }
 
-const HUMAN: Record<string, string> = {
+export const HUMAN: Record<string, string> = {
   SHARED_FUNDER: 'shared wallet funding',
   COORDINATED_EXIT: 'coordinated selling',
   EARLY_BUNDLE: 'early coordinated buys',
@@ -132,6 +132,20 @@ const HUMAN: Record<string, string> = {
 };
 
 export async function investigateCase(caseId: string) {
+  // Agent decision loop (model steers, code computes) when enabled;
+  // any loop failure before findings are recorded falls back here.
+  if (hasAiKey() && process.env.AI_AGENT_LOOP === '1') {
+    try {
+      const { runAgentLoop } = await import('./loop.js');
+      return await runAgentLoop(caseId);
+    } catch (e) {
+      console.warn('[agent] decision loop failed, falling back to deterministic pipeline:', e instanceof Error ? e.message : e);
+    }
+  }
+  return investigateDeterministic(caseId);
+}
+
+async function investigateDeterministic(caseId: string) {
   const [caseRow] = await db.select().from(cases).where(eq(cases.id, caseId));
   if (!caseRow) throw new Error(`case ${caseId} not found`);
   if (caseRow.subjectType !== 'token') throw new Error('investigateCase only supports token (rug) cases; transaction/wallet subjects are traced via Zach mode');

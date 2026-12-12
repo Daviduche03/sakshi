@@ -33,7 +33,7 @@ export interface TraceNarrativeAi {
   keyQuestions: string[];
 }
 
-async function chatJson<T>(system: string, user: unknown): Promise<T> {
+async function postChatMessage(bodyBase: Record<string, unknown>): Promise<any> {
   if (!hasAiKey()) {
     throw new Error('AI API key not set (AI_API_KEY or MODEL_API_KEY in repo-root .env)');
   }
@@ -54,10 +54,7 @@ async function chatJson<T>(system: string, user: unknown): Promise<T> {
           model: config.aiModel,
           temperature: 0.2,
           reasoning_effort: 'low',
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: JSON.stringify(user) },
-          ],
+          ...bodyBase,
         }),
       }).finally(() => clearTimeout(timer));
       if (res.status === 429 || res.status >= 500) {
@@ -65,8 +62,7 @@ async function chatJson<T>(system: string, user: unknown): Promise<T> {
       }
       if (!res.ok) throw new Error(`AI endpoint ${res.status}: ${(await res.text()).slice(0, 400)}`);
       const json: any = await res.json();
-      const content: string = json?.choices?.[0]?.message?.content ?? '';
-      return parseJsonLoose<T>(content);
+      return json?.choices?.[0]?.message ?? {};
     } catch (e) {
       lastErr = e;
       const msg = e instanceof Error ? e.message : String(e);
@@ -75,6 +71,42 @@ async function chatJson<T>(system: string, user: unknown): Promise<T> {
     }
   }
   throw lastErr;
+}
+
+async function chatJson<T>(system: string, user: unknown): Promise<T> {
+  const msg = await postChatMessage({
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: JSON.stringify(user) },
+    ],
+  });
+  return parseJsonLoose<T>(msg.content ?? '');
+}
+
+export interface ToolCallRequest {
+  id: string;
+  name: string;
+  args: Record<string, unknown>;
+}
+
+export async function chatWithTools(
+  messages: unknown[],
+  tools: unknown[],
+): Promise<{ content: string | null; toolCalls: ToolCallRequest[] }> {
+  const msg = await postChatMessage({ messages, tools, tool_choice: 'auto' });
+  const toolCalls: ToolCallRequest[] = [];
+  for (const tc of msg.tool_calls ?? []) {
+    const name = tc?.function?.name;
+    if (!name || !tc?.id) continue;
+    let args: Record<string, unknown> = {};
+    try {
+      args = JSON.parse(tc.function.arguments ?? '{}');
+    } catch {
+      args = { _raw: String(tc.function.arguments ?? '').slice(0, 300) };
+    }
+    toolCalls.push({ id: String(tc.id), name: String(name), args });
+  }
+  return { content: msg.content ?? null, toolCalls };
 }
 
 function parseJsonLoose<T>(content: string): T {
