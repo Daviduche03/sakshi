@@ -12,7 +12,7 @@ import Snowfall from './components/Snowfall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FolderSearchIcon, SearchIcon, WaypointsIcon, ZapIcon } from 'lucide-react';
-import { fmtTime, short } from '@/lib/api';
+import { api, fmtTime, short } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { AppSidebar, type SidebarView } from '@/components/app-sidebar';
@@ -35,6 +35,37 @@ const VIEW_LABELS: Record<SidebarView, string> = {
 export default function App() {
   const [chatOpen, setChatOpen] = useState(true);
   const [query, setQuery] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  async function investigate(e: React.FormEvent) {
+    e.preventDefault();
+    const q = query.trim();
+    if (!q || submitting) return;
+    setSubmitting(true);
+    setNotice(null);
+    setSubmitError(null);
+    try {
+      const payload = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(q)
+        ? { subjectType: 'transaction', subjectId: q }
+        : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)
+          ? { subjectId: q }
+          : { text: q };
+      const res = await api.openCaseUnified(payload);
+      setQuery('');
+      setNotice(
+        res.matched
+          ? `Matched existing case (${res.matchKind ?? 'existing'}${res.matchScore !== undefined ? ` · ${(Number(res.matchScore) * 100).toFixed(0)}%` : ''})`
+          : `Case opened${res.kind ? ` — ${res.kind}` : ''}`,
+      );
+      setView('cases');
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  }
   const [cases, setCases] = useState<CaseRow[]>([]);
 
   useEffect(() => {
@@ -92,9 +123,11 @@ export default function App() {
           </header>
           {view === 'overview' ? (
           <div className="px-4 pt-40">
+            {notice && <div className="banner banner-ok mx-auto mb-4 w-full max-w-3xl">{notice}</div>}
+            {submitError && <div className="banner banner-error mx-auto mb-4 w-full max-w-3xl">{submitError}</div>}
             <form
               className="relative mx-auto w-full max-w-3xl"
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={investigate}
             >
               <SearchIcon className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -107,9 +140,9 @@ export default function App() {
               <Button
                 type="submit"
                 className="absolute top-1/2 right-2 h-10 -translate-y-1/2 rounded-full bg-[#38bdf8] px-5 text-[#04222f] hover:bg-[#38bdf8]/90"
-                disabled={!query.trim()}
+                disabled={!query.trim() || submitting}
               >
-                Investigate
+                {submitting ? 'Investigating…' : 'Investigate'}
               </Button>
             </form>
             <div className="mx-auto mt-10 grid w-full max-w-5xl gap-4 md:grid-cols-3">

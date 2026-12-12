@@ -76,6 +76,8 @@ export const api = {
   caseDetail: (id: string) => req<CaseDetail>(`/api/cases/${id}`),
   trace: (id: string) => req<{ caseId: string; status: string; toolCalls: ToolCall[] }>(`/api/cases/${id}/trace`),
   openCase: (mint: string) => req<any>('/api/cases', { method: 'POST', body: JSON.stringify({ mint }) }),
+  openCaseUnified: (payload: { subjectType?: string; subjectId?: string; text?: string }) =>
+    req<any>('/api/cases', { method: 'POST', body: JSON.stringify(payload) }),
   exit: (mint: string) => req<ExitData & { mint: string }>(`/api/exit?mint=${encodeURIComponent(mint)}`),
   runWatcher: () => req<any>('/api/watcher/run', { method: 'POST', body: '{}' }),
   traceTransaction: (signature: string) => req<{ id: string; report: TxTraceReport }>('/api/trace/transaction', { method: 'POST', body: JSON.stringify({ signature }) }),
