@@ -38,7 +38,8 @@ interface RecentCase {
   id: string;
   score: number;
   status: string;
-  token: { symbol: string | null; mint: string };
+  subjectId: string;
+  token: { symbol: string | null; mint: string } | null;
 }
 
 export function AppSidebar({
@@ -144,7 +145,7 @@ export function AppSidebar({
                   <SidebarMenuItem key={c.id}>
                     <SidebarMenuButton onClick={() => onNavigate('cases')}>
                       <FolderSearchIcon />
-                      <span className="truncate">{c.token.symbol ?? `${c.token.mint.slice(0, 6)}…`}</span>
+                      <span className="truncate">{c.token?.symbol ?? `${c.subjectId.slice(0, 6)}…`}</span>
                     </SidebarMenuButton>
                     <SidebarMenuBadge>{c.score}</SidebarMenuBadge>
                   </SidebarMenuItem>
