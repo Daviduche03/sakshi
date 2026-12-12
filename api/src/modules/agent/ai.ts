@@ -105,6 +105,7 @@ Rules:
 - Keep observed facts and inferred hypotheses clearly separated in the summary.
 - findingOrder: reorder the provided finding ids by importance (most damaging first). Use only ids from the input.
 - uncertainties: list what could not be checked (from missingData) in plain English, max 4 items.
+- webEvidence (when present) is reported web coverage with source tiers (primary=investigator firms, reporting=major news, social=unvetted posts). You may mention an identity ONLY as attributed reporting (e.g. 'reported by Bubblemaps') and only if listed in webEvidence; never present a reported identity as established fact.
 - Mention that findings are automated observations needing human review in one short clause of the summary.
 Respond with ONLY a JSON object: {"headline": string, "summary": string, "findingOrder": string[], "uncertainties": string[]}.`;
 
@@ -114,6 +115,7 @@ export async function summarizeCase(input: {
   score: number;
   findings: FindingForAi[];
   missingData: string[];
+  webEvidence?: { title: string | null; url: string; tier: string }[];
 }): Promise<CaseSummaryAi> {
   const raw = await chatJson<any>(CASE_SYSTEM, input);
   const known = new Set(input.findings.map((f) => f.id));

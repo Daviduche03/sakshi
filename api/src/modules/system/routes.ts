@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { config, hasAiKey, hasCoingeckoKey } from '../../core/config.js';
+import { config, hasAiKey, hasCoingeckoKey, hasFirecrawlKey } from '../../core/config.js';
 import { pool } from '../../core/db/client.js';
 
 export const systemRouter = Router();
@@ -15,6 +15,7 @@ systemRouter.get('/health', async (_req, res) => {
     db: dbOk,
     coingeckoKey: hasCoingeckoKey(),
     ai: { enabled: hasAiKey(), model: hasAiKey() ? config.aiModel : null },
+    webIntel: { firecrawl: hasFirecrawlKey() },
     at: new Date().toISOString(),
   });
 });

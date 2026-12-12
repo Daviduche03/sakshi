@@ -4,6 +4,7 @@ import { getTraceRun, listTraceRuns, saveTraceRun } from './repository.js';
 import { config, hasAiKey } from '../../core/config.js';
 import { narrateTrace } from '../agent/ai.js';
 import { traceTransaction, walletProfile } from './service.js';
+import { collectWebIntel } from '../webintel/service.js';
 
 export const tracerRouter = Router();
 
@@ -44,6 +45,10 @@ tracerRouter.post('/trace/transaction', async (req, res) => {
         : `${report.summary.totalSolExtracted.toFixed(2)} SOL moved`,
       report,
     });
+    try {
+      const top = (report as any).summary?.topExtractor?.address;
+      await collectWebIntel({ caseId: saved.id, queries: [top ? `"${top}" Solana wallet` : '', `"${signature}" Solana`].filter(Boolean), perQueryLimit: 3, maxTotal: 6 });
+    } catch (e) { console.warn('[tracer] web intel failed (continuing):', e instanceof Error ? e.message : e); }
     res.status(201).json({ id: saved.id, createdAt: saved.openedAt, report, attribution: 'Data by Coingecko API' });
   } catch (e) {
     fail(res, e);
@@ -63,6 +68,9 @@ tracerRouter.post('/trace/wallet', async (req, res) => {
       title: `${address.slice(0, 6)}… · ${report.dbLinks.cases.length} case(s) · ${report.dbLinks.siblingsViaFunder.length + report.dbLinks.fundedByMe.length} linked wallet(s) in DB`,
       report,
     });
+    try {
+      await collectWebIntel({ caseId: saved.id, queries: [`"${address}" Solana wallet`], perQueryLimit: 3, maxTotal: 6 });
+    } catch (e) { console.warn('[tracer] web intel failed (continuing):', e instanceof Error ? e.message : e); }
     res.status(201).json({ id: saved.id, createdAt: saved.openedAt, report, attribution: 'Data by Coingecko API' });
   } catch (e) {
     fail(res, e);

@@ -11,6 +11,8 @@ import {
 } from '../providers/coingecko.js';
 import { getWalletFundingRpc } from '../providers/funding.js';
 import { summarizeCase } from './ai.js';
+import { hasFirecrawlKey } from '../../core/config.js';
+import { collectWebIntel, webEvidenceForCase } from '../webintel/service.js';
 import { runSignals, scoreHits, solscanAcct, type SignalHit } from './signals.js';
 
 /**
@@ -284,6 +286,32 @@ export async function investigateCase(caseId: string) {
   }
   await budget.run('recordFinding', { caseId }, async () => ({ recorded: recorded.length, codes: recorded.map((r) => r.code) }));
 
+  // Web intelligence (Firecrawl search+scrape): stored as evidence rows,
+  // fed to the AI summary as attributed reporting only. Skipped cleanly
+  // without a key.
+  let webEvidenceList: { title: string | null; url: string; tier: string }[] = [];
+  let webSkippedReason: string | null = null;
+  if (hasFirecrawlKey()) {
+    const sym = tok.symbol ?? '';
+    const clusterFunder = hits
+      .find((h) => h.code === 'SHARED_FUNDER')?.evidence
+      .find((e) => e.type === 'funding')?.snapshot as any;
+    const queries = [
+      `"${mint}" Solana`,
+      sym ? `${sym} token Solana rug dump` : '',
+      clusterFunder?.fundedBy ? `"${clusterFunder.fundedBy}" Solana wallet` : '',
+    ].filter(Boolean);
+    try {
+      await budget.run('webSearch', { caseId, queries }, async () =>
+        collectWebIntel({ caseId, queries, perQueryLimit: 4, maxTotal: 10 }));
+      webEvidenceList = await webEvidenceForCase(caseId, 5);
+    } catch (e) {
+      console.warn('[agent] webSearch failed (continuing):', e instanceof Error ? e.message : e);
+    }
+  } else {
+    webSkippedReason = 'web intelligence unavailable (no FIRECRAWL_API_KEY)';
+  }
+
   const score = scoreHits(hits);
   const codes = [...new Set(hits.map((h) => h.code))];
   let headline = hits.length
@@ -304,6 +332,7 @@ export async function investigateCase(caseId: string) {
     if (!candles.length) missingData.push('OHLCV candles unavailable');
     const fundErrors = Object.values(fundingResults).filter((v: any) => v?.error).length;
     if (fundErrors) missingData.push(`funding trace failed for ${fundErrors} wallet(s) (RPC errors, retried next run)`);
+    if (webSkippedReason) missingData.push(webSkippedReason);
     const aiFindings = hits.flatMap((hit) => {
       const rec = recorded.find((r) => r.code === hit.code);
       if (!rec) return [];
@@ -315,7 +344,7 @@ export async function investigateCase(caseId: string) {
     });
     try {
       const ai = await budget.run('aiSummarize', { caseId, model: config.aiModel, findings: aiFindings.length }, async () =>
-        summarizeCase({ symbol: tok.symbol, mint, score, findings: aiFindings, missingData }),
+        summarizeCase({ symbol: tok.symbol, mint, score, findings: aiFindings, missingData, webEvidence: webEvidenceList }),
       );
       headline = ai.headline;
       summary = ai.summary +

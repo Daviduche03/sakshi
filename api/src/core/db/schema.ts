@@ -166,6 +166,31 @@ export const evidence = pgTable('evidence', {
     .notNull(),
 });
 
+/**
+ * Web evidence gathered per case (Firecrawl search+scrape).
+ * Raw response stored like every other provider; tier grades the source
+ * (primary investigator / major reporting / social / general web).
+ */
+export const webEvidence = pgTable(
+  'web_evidence',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    url: text('url').notNull(),
+    title: text('title'),
+    tier: text('tier').notNull(), // primary | reporting | social | web
+    query: text('query'),
+    contentMarkdown: text('content_markdown'),
+    raw: jsonb('raw'),
+    fetchedAt: timestamp('fetched_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('web_evidence_case').on(t.caseId)],
+);
+
 export const agentToolCalls = pgTable('agent_tool_calls', {
   id: uuid('id').defaultRandom().primaryKey(),
   caseId: uuid('case_id')

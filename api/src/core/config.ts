@@ -43,6 +43,9 @@ export const config = {
     '',
   aiBaseUrl: envOr('AI_BASE_URL', 'https://api.meta.ai/v1').replace(/\/+$/, ''),
   aiModel: envOr('AI_MODEL', 'muse-ember-1.1'),
+  // Web intelligence: Firecrawl (search + scrape in one API).
+  firecrawlApiKey: process.env.FIRECRAWL_API_KEY?.trim() || '',
+  firecrawlBaseUrl: envOr('FIRECRAWL_BASE_URL', 'https://api.firecrawl.dev/v2'),
   apiPort: Number(process.env.API_PORT ?? 3001),
   watchIntervalMs: Number(process.env.WATCH_INTERVAL_MS ?? 5 * 60 * 1000),
   minReserveUsd: Number(process.env.MIN_RESERVE_USD ?? 5000),
@@ -54,3 +57,4 @@ export const config = {
 
 export const hasCoingeckoKey = () => config.coingeckoApiKey.trim().length > 0;
 export const hasAiKey = () => config.aiApiKey.trim().length > 0;
+export const hasFirecrawlKey = () => config.firecrawlApiKey.trim().length > 0;
