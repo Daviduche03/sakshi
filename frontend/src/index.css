@@ -189,6 +189,12 @@ a { text-decoration: none; }
 .topbar { flex-wrap: wrap; }
 .tabs { display: flex; gap: 8px; margin-left: auto; }
 .tab { background: var(--panel-2); color: var(--muted-text); border: 1px solid var(--line); }
+/* Radix Tabs marks the active trigger with data-state, not data-active,
+   so Tailwind's data-active: utilities never match. Style it directly. */
+[data-slot="tabs-trigger"][data-state="active"] {
+  background: #38bdf8;
+  color: #04222f;
+}
 .tab-active { color: var(--accent-text); border-color: var(--accent-text); }
 .trace-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .trace-stats > div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
