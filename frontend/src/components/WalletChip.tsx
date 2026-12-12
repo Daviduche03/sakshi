@@ -1,13 +1,12 @@
-import { WalletIcon } from 'lucide-react';
-
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { short } from '@/lib/api';
+import { walletCodename } from '@/lib/walletName';
+import WalletAvatar from './WalletAvatar';
 
 /**
- * A wallet address as a hoverable pill: click opens Solscan, hover shows
- * who/what this wallet is (reported name or plain-English explanation),
- * its full address, context line, and links to other explorers.
- * Replaces bare truncated addresses everywhere in case views.
+ * Wallet pill + dark tooltip card: avatar, readable codename (or the
+ * reported name when sources provide one), plain-English explanation,
+ * full address, and explorer links. Click opens Solscan.
  */
 export default function WalletChip({
   address,
@@ -22,6 +21,7 @@ export default function WalletChip({
   sub?: string;
   className?: string;
 }) {
+  const label = name ?? walletCodename(address);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -29,22 +29,27 @@ export default function WalletChip({
           href={`https://solscan.io/account/${address}`}
           target="_blank"
           rel="noreferrer"
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground ${className}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted py-0.5 pr-2.5 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-accent ${className}`}
         >
-          <WalletIcon className="size-3 opacity-70" />
-          {name ?? short(address)}
+          <WalletAvatar address={address} className="size-4 rounded-full" />
+          {label}
         </a>
       </TooltipTrigger>
-      <TooltipContent className="max-w-xs space-y-1.5">
-        {name && <div className="text-sm font-medium">{name}</div>}
-        <div className="break-all font-mono text-[11px] opacity-80">{address}</div>
-        {explanation && <p className="text-xs leading-relaxed">{explanation}</p>}
-        {sub && <p className="text-xs opacity-80">{sub}</p>}
-        <div className="flex gap-3 pt-0.5 text-[11px]">
-          <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+      <TooltipContent className="max-w-[300px] space-y-2 border-0 bg-neutral-900 p-3 text-neutral-100 shadow-xl">
+        <div className="flex items-center gap-2.5">
+          <WalletAvatar address={address} className="size-9 rounded-lg" />
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold">{label}</div>
+            <div className="break-all font-mono text-[10px] opacity-60">{address}</div>
+          </div>
+        </div>
+        {explanation && <p className="text-xs leading-relaxed opacity-90">{explanation}</p>}
+        {sub && <p className="text-xs opacity-70">{sub}</p>}
+        <div className="flex gap-3 pt-0.5 text-[11px] font-medium text-[#38bdf8]">
+          <a href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer" className="hover:underline">
             Solscan ↗
           </a>
-          <a href={`https://solana.fm/address/${address}`} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+          <a href={`https://solana.fm/address/${address}`} target="_blank" rel="noreferrer" className="hover:underline">
             SolanaFM ↗
           </a>
         </div>
@@ -52,3 +57,5 @@ export default function WalletChip({
     </Tooltip>
   );
 }
+
+export { short };

@@ -7,6 +7,7 @@ import { getOhlcv, getPoolTrades, getToken, getTopHolders, getTopTraders, num } 
 import { getWalletFundingRpc } from '../providers/funding.js';
 import { runSignals, scoreHits, type SignalHit } from './signals.js';
 import { insertSnapshot, recordFindingWithEvidence, upsertToken, HUMAN } from './service.js';
+import { exitForMint } from '../providers/exit.js';
 
 /**
  * Tools for the agent decision loop. The model chooses WHAT to call and
@@ -29,6 +30,8 @@ export interface ToolCtx {
   closed: boolean;
   fundingFailures: number;
   signalsStale: boolean;
+  tokRaw: any;
+  pool: any;
 }
 
 export function newToolCtx(caseId: string, mint: string): ToolCtx {
@@ -37,7 +40,7 @@ export function newToolCtx(caseId: string, mint: string): ToolCtx {
     walletsTraced: new Set(), candles: [],
     hits: null, lastScore: null,
     recordedHitIdx: new Set(), recordedCount: 0, closed: false,
-    fundingFailures: 0, signalsStale: false,
+    fundingFailures: 0, signalsStale: false, tokRaw: null, pool: null,
   };
 }
 
@@ -104,7 +107,9 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
     case 'getToken': {
       const mint = strArg(args, 'mint') || ctx.mint;
       const tok = await getToken(mint);
+      ctx.tokRaw = tok.raw;
       const pool = await upsertToken(mint, tok);
+      ctx.pool = pool;
       await insertSnapshot(pool);
       return {
         symbol: tok.symbol, name: tok.name, priceUsd: tok.priceUsd,
@@ -280,6 +285,27 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
       await db.update(cases).set({
         status: expected as any, score: ctx.lastScore, headline, summary, updatedAt: new Date(),
       }).where(eq(cases.id, ctx.caseId));
+      try {
+        const attrs: any = ctx.tokRaw?.data?.attributes ?? {};
+        let exitSnap: unknown = null;
+        try { exitSnap = await exitForMint(ctx.mint, ctx.pool?.reserveUsd ?? null); } catch {}
+        if (!ctx.candles.length && ctx.pool?.poolAddress) {
+          try { ctx.candles = (await getOhlcv(ctx.pool.poolAddress, 'minute', 1)).candles; } catch {}
+        }
+        await db.update(cases).set({
+          payload: {
+            v: 1, snapshotAt: new Date().toISOString(),
+            stats: {
+              priceUsd: num(attrs.price_usd), marketCapUsd: num(attrs.market_cap_usd),
+              fdvUsd: num(attrs.fdv_usd), totalSupply: attrs.total_supply ?? null,
+              pool: ctx.pool ? { address: ctx.pool.poolAddress, dex: ctx.pool.dex, reserveUsd: ctx.pool.reserveUsd, createdAt: ctx.pool.poolCreatedAt?.toISOString() ?? null } : null,
+            },
+            candles: ctx.candles.slice(-1000),
+            exit: exitSnap,
+          } as any,
+          updatedAt: new Date(),
+        }).where(eq(cases.id, ctx.caseId));
+      } catch {}
       ctx.closed = true;
       return { closed: true, score: ctx.lastScore, status: expected };
     }

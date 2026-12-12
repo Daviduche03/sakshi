@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,8 @@ import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
 import CandleChart from './CandleChart';
 import HoldersBubbles from './HoldersBubbles';
 import WalletChip from './WalletChip';
+import WalletAvatar from './WalletAvatar';
+import { walletCodename } from '@/lib/walletName';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import WalletGraph from './WalletGraph';
 import ExitPanel from './ExitPanel';
@@ -147,6 +149,26 @@ export default function CaseDetailPage({
   const investigating = c?.status === 'investigating';
   const payload: any = (detail as any)?.payload;
   const explanations: any = c?.explanations ?? null;
+
+  // Readable wallet labels: reported name when sourced, else codename.
+  // S() scrubs raw/shortened addresses out of every sentence we render.
+  const labelByWallet = useMemo(() => {
+    const m = new Map<string, string>();
+    const put = (w: string, label: string) => { if (w && !m.has(w)) m.set(w, label); };
+    for (const a of actors) put(a.wallet, a.labelKind === 'reported' && a.displayName ? a.displayName : walletCodename(a.wallet));
+    for (const h of detail?.holders ?? []) put(h.wallet, walletCodename(h.wallet));
+    for (const tr of detail?.traders ?? []) put(tr.wallet, walletCodename(tr.wallet));
+    return m;
+  }, [actors, detail]);
+  const S = (text?: string | null): string => {
+    if (!text) return '';
+    let out = text;
+    for (const [addr, label] of labelByWallet) {
+      out = out.split(addr).join(label);
+      out = out.split(short(addr)).join(label);
+    }
+    return out;
+  };
   const isToken = Boolean(detail?.token);
   const attrs: any = (detail?.token as any)?.raw?.data?.attributes ?? {};
   const poolAttrs: any = (detail?.token as any)?.raw?.included?.find((i: any) => i.type === 'pool')?.attributes ?? {};
@@ -220,7 +242,7 @@ export default function CaseDetailPage({
               ) : (
                 <>
                   {c.headline && <p className="mt-3 text-base font-medium">{c.headline}</p>}
-                  {c.summary && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{cleanFindingText(c.summary)}</p>}
+                  {c.summary && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{cleanFindingText(S(c.summary))}</p>}
                 </>
               )}
             </div>
@@ -306,7 +328,7 @@ export default function CaseDetailPage({
             </TabsList>
 
             <TabsContent value="findings" className="pt-4">
-              <SectionIntro text={explanations?.verdict} />
+              <SectionIntro text={S(explanations?.verdict)} />
               {isToken ? (
                 investigating && !detail.findings?.length ? (
                   <div className="flex flex-col gap-3">
@@ -320,7 +342,7 @@ export default function CaseDetailPage({
                       <div key={f.id} className="flex flex-wrap items-start gap-3">
                         <Badge variant={f.kind === 'observed' ? 'secondary' : 'outline'} className="mt-0.5 shrink-0">{f.kind}</Badge>
                         <div className="min-w-0 flex-1">
-                          <div className="text-[15px] leading-relaxed">{cleanFindingText(f.message)}</div>
+                          <div className="text-[15px] leading-relaxed">{cleanFindingText(S(f.message))}</div>
                         {(() => {
                           const a = actors.find((x) => (f.evidence ?? []).some((e: any) => e.ref === x.wallet));
                           return a?.explanation ? (
@@ -329,7 +351,7 @@ export default function CaseDetailPage({
                         })()}
                         {f.kind === 'observed' && explanations?.findings?.find((x: any) => x.code === f.code)?.explanation && (
                           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground/80">
-                            {explanations.findings.find((x: any) => x.code === f.code)?.explanation}
+                            {S(explanations.findings.find((x: any) => x.code === f.code)?.explanation)}
                           </p>
                         )}
                           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -401,7 +423,7 @@ export default function CaseDetailPage({
             {isToken && (
               <>
                 <TabsContent value="holders" className="pt-4">
-                  <SectionIntro text={explanations?.holders} />
+                  <SectionIntro text={S(explanations?.holders)} />
                   <HoldersBubbles
                     holders={detail.holders ?? []}
                     fundedBy={fundedBy}
@@ -419,7 +441,7 @@ export default function CaseDetailPage({
                           <span className="w-16 shrink-0 text-right text-sm">{h.pctSupply?.toFixed(1)}%</span>
                           <span className="w-24 shrink-0 text-right text-sm text-muted-foreground">{fmtUsd(h.valueUsd)}</span>
                         </div>
-                        {h.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{h.explanation}</p>}
+                        {h.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{S(h.explanation)}</p>}
                       </div>
                     ))}
                     {!detail.holders?.length && <p className="text-sm text-muted-foreground">No holder data recorded.</p>}
@@ -427,7 +449,7 @@ export default function CaseDetailPage({
                 </TabsContent>
 
                 <TabsContent value="traders" className="pt-4">
-                  <SectionIntro text={explanations?.traders} />
+                  <SectionIntro text={S(explanations?.traders)} />
                   <div className="flex flex-col">
                     {(detail.traders ?? []).map((tr) => (
                       <div key={tr.wallet} className="py-1.5">
@@ -440,7 +462,7 @@ export default function CaseDetailPage({
                             bought {fmtUsd(tr.totalBuyUsd)} · sold {fmtUsd(tr.totalSellUsd)}
                           </span>
                         </div>
-                        {tr.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{tr.explanation}</p>}
+                        {tr.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{S(tr.explanation)}</p>}
                       </div>
                     ))}
                     {!detail.traders?.length && <p className="text-sm text-muted-foreground">No trader data recorded.</p>}
@@ -448,17 +470,17 @@ export default function CaseDetailPage({
                 </TabsContent>
 
                 <TabsContent value="graph" className="pt-4">
-                  <SectionIntro text={explanations?.graph} />
+                  <SectionIntro text={S(explanations?.graph)} />
                   {detail.graph ? <WalletGraph graph={detail.graph} /> : <p className="text-sm text-muted-foreground">No graph data.</p>}
                 </TabsContent>
 
                 <TabsContent value="exit" className="pt-4">
-                  <SectionIntro text={explanations?.exit} />
+                  <SectionIntro text={S(explanations?.exit)} />
                   <ExitPanel exit={detail.exit} error={detail.exitError} />
                 </TabsContent>
 
                 <TabsContent value="trades" className="pt-4">
-                  <SectionIntro text={explanations?.trades} />
+                  <SectionIntro text={S(explanations?.trades)} />
                   <p className="mb-2 text-sm text-muted-foreground">
                     {detail.tradeStats?.buys ?? 0} buys · {detail.tradeStats?.sells ?? 0} sells · {fmtUsd(detail.tradeStats?.volumeUsd ?? null)} recorded
                   </p>
@@ -485,13 +507,16 @@ export default function CaseDetailPage({
                 <div className="flex flex-col gap-3">
                   {actors.map((a) => (
                     <div key={a.wallet} className="flex items-start gap-3">
+                      <WalletAvatar address={a.wallet} className="size-10 rounded-xl" />
                       <div className="min-w-0 flex-1">
-                        {a.labelKind === 'reported' && a.displayName && (
-                          <div className="truncate text-sm font-medium">{a.displayName}</div>
-                        )}
-                        <div className="font-mono text-xs text-muted-foreground">{short(a.wallet)}</div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold">
+                            {a.labelKind === 'reported' && a.displayName ? a.displayName : walletCodename(a.wallet)}
+                          </span>
+                          <span className="font-mono text-[11px] text-muted-foreground">{short(a.wallet)}</span>
+                        </div>
                         {(a.explanation ?? a.note) && (
-                          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{a.explanation ?? a.note}</p>
+                          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{S(a.explanation ?? a.note)}</p>
                         )}
                         {a.sources?.length > 0 && (
                           <div className="mt-1 flex flex-wrap gap-2">

@@ -13,6 +13,7 @@ import {
   type PoolInfo,
 } from '../providers/coingecko.js';
 import { getWalletFundingRpc } from '../providers/funding.js';
+import { exitForMint } from '../providers/exit.js';
 import { summarizeCase } from './ai.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { collectWebIntel, webEvidenceForCase } from '../webintel/service.js';
@@ -403,6 +404,37 @@ async function investigateDeterministic(caseId: string) {
     status: score >= config.feedThreshold ? 'flagged' : 'closed_no_pattern',
     score, headline, summary, updatedAt: new Date(),
   }).where(eq(cases.id, caseId));
+
+  // Freeze investigation-time data on the case: stats, candles, exit.
+  // Detail views render this snapshot instead of refetching live values
+  // that drift (price/mcap/reserve at revisit != at investigation).
+  try {
+    const attrs: any = (tok.raw as any)?.data?.attributes ?? {};
+    const peakReserve = snaps.length ? Math.max(...snaps.map((s) => num(s.reserveUsd) ?? 0)) : null;
+    let exitSnap: unknown = null;
+    try { exitSnap = await exitForMint(mint, peakReserve); } catch {}
+    await db.update(cases).set({
+      payload: {
+        v: 1,
+        snapshotAt: new Date().toISOString(),
+        stats: {
+          priceUsd: num(attrs.price_usd),
+          marketCapUsd: num(attrs.market_cap_usd),
+          fdvUsd: num(attrs.fdv_usd),
+          totalSupply: attrs.total_supply ?? null,
+          pool: {
+            address: pool.poolAddress, dex: pool.dex,
+            reserveUsd: pool.reserveUsd, createdAt: pool.poolCreatedAt?.toISOString() ?? null,
+          },
+        },
+        candles: candles.slice(-1000),
+        exit: exitSnap,
+      } as any,
+      updatedAt: new Date(),
+    }).where(eq(cases.id, caseId));
+  } catch (e) {
+    console.warn('[agent] snapshot persist failed (continuing):', e instanceof Error ? e.message : e);
+  }
 
   publishCaseEvent(caseId, { type: 'done', caseId, status: 'completed', score });
   return { caseId, score, codes, hits: hits.length, toolCalls: budget.count, funding: fundingResults };

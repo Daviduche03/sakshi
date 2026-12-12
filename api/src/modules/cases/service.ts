@@ -112,21 +112,30 @@ export async function getCaseDetail(caseId: string) {
   const withEvidence = await listFindingsWithEvidence(row.id);
   const snaps = await listSnapshotSeries(tok.poolAddress);
   const peak = snaps.length ? Math.max(...snaps.map((s) => num(s.reserveUsd) ?? 0)) : null;
+  const stored: any = (row as any).payload ?? null;
   let timeline: unknown[] = [];
   let timelineError: string | null = null;
-  try {
-    const r = await getOhlcv(tok.poolAddress, 'minute', 1);
-    timeline = r.candles;
-  } catch (e) {
-    timelineError = e instanceof Error ? e.message : String(e);
+  if (stored?.candles?.length) {
+    timeline = stored.candles;
+  } else {
+    try {
+      const r = await getOhlcv(tok.poolAddress, 'minute', 1);
+      timeline = r.candles;
+    } catch (e) {
+      timelineError = e instanceof Error ? e.message : String(e);
+    }
   }
-  let exit: unknown = null;
+  let exit: unknown = stored?.exit ?? null;
   let exitError: string | null = null;
-  try {
-    exit = await exitForMint(row.tokenMint ?? row.subjectId, peak);
-  } catch (e) {
-    exitError = e instanceof Error ? e.message : String(e);
+  if (!exit) {
+    try {
+      exit = await exitForMint(row.tokenMint ?? row.subjectId, peak);
+    } catch (e) {
+      exitError = e instanceof Error ? e.message : String(e);
+    }
   }
+  const stats = stored?.stats ?? null;
+  const snapshotAt = stored?.snapshotAt ?? null;
   const graph = await buildGraph(row.tokenMint ?? row.subjectId, tok.poolAddress);
   const [holderRows, traderRows, recentTradeRows, tradeStats] = await Promise.all([
     listActivityByRole(row.tokenMint ?? row.subjectId, 'top_holder'),
@@ -171,7 +180,7 @@ export async function getCaseDetail(caseId: string) {
   return {
     case: row, token: tok, findings: withEvidence, graph, timeline, timelineError,
     snapshots: snaps, peakReserveUsd: peak, exit, exitError, earlyWindow,
-    holders, traders, recentTrades, tradeStats,
+    holders, traders, recentTrades, tradeStats, stats, snapshotAt,
     attribution: 'Data by Coingecko API',
   };
 }

@@ -134,6 +134,7 @@ You receive ONLY the findings listed in the input (with ids), the token symbol, 
 Rules:
 - Write a headline (max 110 chars) and a plain-English summary (max 600 chars) using ONLY the provided findings. Never invent wallets, amounts, dates, or people not in the input.
 - Never name or accuse a person. Describe wallets and transactions.
+- Refer to wallets by role or reported name only - NEVER paste wallet addresses (full or shortened) into sentences. Round percentages to 1 decimal and money to whole dollars.
 - Keep observed facts and inferred hypotheses clearly separated in the summary.
 - findingOrder: reorder the provided finding ids by importance (most damaging first). Use only ids from the input.
 - uncertainties: list what could not be checked (from missingData) in plain English, max 4 items.
@@ -217,6 +218,8 @@ export async function identifyActorsAi(input: {
 const EXPLAIN_SYSTEM = `You explain wallets to a reader who does NOT know crypto. For each entity you receive ONLY verified facts (address, role in this case, % of supply, profit, buy/sell totals, first-buy time, first funder + time, and web mentions with urls).
 Rules:
 - explanation: 1-3 plain sentences a beginner understands. Say what this wallet did, when, and why it matters in this case. Translate jargon ("holds 49% of all coins", "made $8.6M profit").
+- Refer to wallets by role or name only ("the largest holder", "this trader", "the shared funder"). NEVER paste wallet addresses (full or shortened) into sentences.
+- Round percentages to 1 decimal place and money to whole dollars.
 - Use ONLY the facts given. Never invent dates, amounts, people, or links that are not in the input. If a fact is missing, say "we don't know ... yet" in plain words.
 - identityName: ONLY if a web mention for THIS entity explicitly links its address to a name/handle. Then also return those mention urls in sourceUrls. Otherwise identityName=null.
 - Never accuse a person; describe wallets and transactions.
