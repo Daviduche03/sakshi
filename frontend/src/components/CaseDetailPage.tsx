@@ -284,7 +284,13 @@ export default function CaseDetailPage({
           <Tabs defaultValue="findings" className="mt-6 w-full min-w-0 flex-col">
             <TabsList className="max-w-full justify-start overflow-x-auto">
               {tabs.map((tb) => (
-                <TabsTrigger key={tb.id} value={tb.id}>{tb.label}</TabsTrigger>
+                <TabsTrigger
+                  key={tb.id}
+                  value={tb.id}
+                  className="data-active:bg-[#38bdf8] data-active:text-[#04222f] dark:data-active:bg-[#38bdf8] dark:data-active:text-[#04222f]"
+                >
+                  {tb.label}
+                </TabsTrigger>
               ))}
             </TabsList>
 
