@@ -58,6 +58,10 @@ tokens, top extractor, token movers by owner) → follow each top extractor's ne
 value-sending transactions forward. Paste a wallet → profile (first funder, balances,
 DB-linked wallets and cases). Movements are reported as observed facts; intent
 (hack vs legitimate withdrawal) is never asserted — identical shapes occur in both.
+**Web intelligence** (`api/src/modules/webintel/`): Firecrawl search+scrape gathers
+reported coverage per case (news, investigator threads; source-tiered primary/
+reporting/social/web, stored raw in `web_evidence`); the AI summary may cite
+identities only as attributed reporting. Set `FIRECRAWL_API_KEY` to enable.
 
 Split of trust: **code counts and matches; the model-facing agent only orchestrates
 the tools and the trace.** Every tool call (input, output summary, duration, error)
