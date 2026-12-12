@@ -191,6 +191,32 @@ export const webEvidence = pgTable(
   (t) => [index('web_evidence_case').on(t.caseId)],
 );
 
+/**
+ * Actor identities resolved per case. A name is stored ONLY when a web
+ * source explicitly links it (reported, with sources + confidence);
+ * otherwise the actor carries a purely descriptive label derived from
+ * on-chain behavior. Never AI-invented identity.
+ */
+export const actorIdentities = pgTable(
+  'actor_identities',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    caseId: uuid('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    wallet: text('wallet').notNull(),
+    displayName: text('display_name'),
+    labelKind: text('label_kind').notNull(), // reported | descriptive
+    confidence: text('confidence').notNull(), // high | medium | low
+    sources: jsonb('sources').notNull().default([]),
+    note: text('note'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [index('actor_identities_case').on(t.caseId)],
+);
+
 export const agentToolCalls = pgTable('agent_tool_calls', {
   id: uuid('id').defaultRandom().primaryKey(),
   caseId: uuid('case_id')

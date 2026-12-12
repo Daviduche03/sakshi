@@ -140,6 +140,48 @@ Rules:
 - keyQuestions: max 4 concrete follow-up checks a human investigator would run next, based on gaps in the input.
 Respond with ONLY a JSON object: {"title": string, "narrative": string, "keyQuestions": string[]}.`;
 
+const IDENTIFY_SYSTEM = `You resolve actor identities for TRACE case files.
+You receive wallet clusters (ref, kind, wallet addresses, on-chain stats) and web evidence excerpts (title, url, tier, excerpt).
+Rules:
+- Assign a displayName ONLY if a provided web source explicitly links that cluster's wallet/funder address (or the cluster itself) to a name/handle/organization. Quote the connection in the note field.
+- sourceUrls must be a subset of the provided webEvidence urls, and must support the name.
+- confidence: high = primary-tier source explicitly links address to name; medium = major reporting; low = social/unvetted mentions only.
+- If no source supports a name, return displayName=null for that cluster. Never invent a name, never infer identity from behavior alone.
+- Names are reported aliases/handles as published; do not add accusations beyond what the source states.
+Respond with ONLY a JSON object: {"actors": [{"ref": string, "displayName": string|null, "confidence": "high"|"medium"|"low", "sourceUrls": string[], "note": string}]}.`;
+
+export interface ActorAssignment {
+  displayName: string;
+  confidence: 'high' | 'medium' | 'low';
+  sourceUrls: string[];
+  note: string | null;
+}
+
+export async function identifyActorsAi(input: {
+  clusters: { ref: string; kind: string; wallets: string[]; statsLabel: string }[];
+  webEvidence: { url: string; title: string | null; tier: string; excerpt: string }[];
+}): Promise<Map<string, ActorAssignment>> {
+  const raw = await chatJson<any>(IDENTIFY_SYSTEM, input);
+  const out = new Map<string, ActorAssignment>();
+  const validRefs = new Set(input.clusters.map((c) => c.ref));
+  const validUrls = new Set(input.webEvidence.map((e) => e.url));
+  const list = Array.isArray(raw?.actors) ? raw.actors : [];
+  for (const a of list) {
+    if (!validRefs.has(a?.ref)) continue;
+    const displayName = cleanStr(a.displayName, 80);
+    const sourceUrls = cleanStrArray(a.sourceUrls, 5, 500).filter((u) => validUrls.has(u));
+    if (!displayName || !sourceUrls.length) continue;
+    const confidence = ['high', 'medium', 'low'].includes(a.confidence) ? a.confidence : 'low';
+    out.set(a.ref, {
+      displayName,
+      confidence: confidence as ActorAssignment['confidence'],
+      sourceUrls,
+      note: cleanStr(a.note, 300) || null,
+    });
+  }
+  return out;
+}
+
 export async function narrateTrace(report: unknown): Promise<TraceNarrativeAi> {
   const raw = await chatJson<any>(TRACE_SYSTEM, report);
   const title = cleanStr(raw?.title, 110);

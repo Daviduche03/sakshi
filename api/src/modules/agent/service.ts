@@ -13,6 +13,7 @@ import { getWalletFundingRpc } from '../providers/funding.js';
 import { summarizeCase } from './ai.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { collectWebIntel, webEvidenceForCase } from '../webintel/service.js';
+import { identifyActorsForCase } from '../actors/service.js';
 import { runSignals, scoreHits, solscanAcct, type SignalHit } from './signals.js';
 
 /**
@@ -296,9 +297,11 @@ export async function investigateCase(caseId: string) {
     const clusterFunder = hits
       .find((h) => h.code === 'SHARED_FUNDER')?.evidence
       .find((e) => e.type === 'funding')?.snapshot as any;
+    const topHolderAddr = holdersNonPool[0]?.address;
     const queries = [
       `"${mint}" Solana`,
       sym ? `${sym} token Solana rug dump` : '',
+      topHolderAddr ? `"${topHolderAddr}"` : '',
       clusterFunder?.fundedBy ? `"${clusterFunder.fundedBy}" Solana wallet` : '',
     ].filter(Boolean);
     try {
@@ -310,6 +313,12 @@ export async function investigateCase(caseId: string) {
     }
   } else {
     webSkippedReason = 'web intelligence unavailable (no FIRECRAWL_API_KEY)';
+  }
+
+  try {
+    await budget.run('identifyActors', { caseId }, async () => identifyActorsForCase(caseId));
+  } catch (e) {
+    console.warn('[agent] identifyActors failed (continuing):', e instanceof Error ? e.message : e);
   }
 
   const score = scoreHits(hits);

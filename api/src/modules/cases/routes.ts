@@ -4,6 +4,8 @@ import { investigateCase, openCase } from '../agent/index.js';
 import { traceTransaction, walletProfile } from '../tracer/service.js';
 import { saveTraceRun } from '../tracer/repository.js';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
+import { listActors } from '../actors/index.js';
+import { findCaseById } from './repository.js';
 
 export const casesRouter = Router();
 
@@ -42,6 +44,17 @@ casesRouter.get('/cases/:id/trace', async (req, res) => {
     const trace = await getCaseTrace(req.params.id);
     if (!trace) return res.status(404).json({ error: 'case not found' });
     res.json(trace);
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+casesRouter.get('/cases/:id/actors', async (req, res) => {
+  try {
+    if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'case not found' });
+    const row = await findCaseById(req.params.id);
+    if (!row) return res.status(404).json({ error: 'case not found' });
+    res.json({ caseId: row.id, actors: await listActors(row.id) });
   } catch (e) {
     fail(res, e);
   }
