@@ -26,7 +26,7 @@ import {
 export type SidebarView = 'overview' | 'cases' | 'traces' | 'actors' | 'watcher' | 'saved';
 
 const INVESTIGATE_ITEMS: { id: SidebarView; label: string; icon: typeof FolderSearchIcon }[] = [
-  { id: 'cases', label: 'Rug Cases', icon: FolderSearchIcon },
+  { id: 'cases', label: 'Cases', icon: FolderSearchIcon },
   { id: 'traces', label: 'Traces', icon: WaypointsIcon },
   { id: 'actors', label: 'Actors', icon: UsersIcon },
 ];

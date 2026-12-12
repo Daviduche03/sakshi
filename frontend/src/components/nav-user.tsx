@@ -80,7 +80,7 @@ export function NavUser({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onNavigate?.('cases')}>
                 <FolderSearchIcon />
-                Rug Cases
+                Cases
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => onNavigate?.('traces')}>
                 <WaypointsIcon />

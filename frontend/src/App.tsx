@@ -6,6 +6,7 @@ interface CaseRow {
 }
 interface TraceRow { id: string; kind: string; input: string; title: string | null; createdAt: string }
 import ChatPanel from './components/ChatPanel';
+import CasesPage from './components/CasesPage';
 import Snowfall from './components/Snowfall';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 
 const VIEW_LABELS: Record<SidebarView, string> = {
   overview: 'Overview',
-  cases: 'Rug Cases',
+  cases: 'Cases',
   traces: 'Traces',
   actors: 'Actors',
   watcher: 'Watcher',
@@ -90,6 +91,7 @@ export default function App() {
               Data by Coingecko API
             </span>
           </header>
+          {view === 'overview' ? (
           <div className="px-4 pt-40">
             <form
               className="relative mx-auto w-full max-w-3xl"
@@ -178,6 +180,9 @@ export default function App() {
               )}
             </div>
           </div>
+          ) : view === 'cases' ? (
+            <CasesPage />
+          ) : null}
         </SidebarInset>
         {chatOpen && <ChatPanel contextLabel="TRACE" onClose={() => setChatOpen(false)} />}
       </SidebarProvider>
