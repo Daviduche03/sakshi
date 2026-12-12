@@ -157,7 +157,9 @@ export default function CasesPage() {
         <div className="flex items-center gap-3 px-4 py-2.5 text-xs text-muted-foreground">
           <span className="w-16 shrink-0">Type</span>
           <span className="min-w-0 flex-1">Case</span>
-          <span className="w-44 shrink-0 text-right">Score / Status</span>
+          <span className="w-48 shrink-0">Signals</span>
+          <span className="w-20 shrink-0 text-right">Findings</span>
+          <span className="w-40 shrink-0 text-right">Score / Status</span>
           <span className="w-36 shrink-0 text-right">Opened</span>
         </div>
         {filtered.map((c) => (
@@ -175,16 +177,14 @@ export default function CasesPage() {
                 {c.subjectDetail && <span className="shrink-0 text-xs text-muted-foreground">{c.subjectDetail}</span>}
               </span>
               <span className="block truncate text-sm text-muted-foreground">{c.headline}</span>
-              {c.codes.length > 0 && (
-                <span className="mt-1 flex flex-wrap gap-1">
-                  {c.codes.slice(0, 3).map((code) => (
-                    <Badge key={code} variant="outline" className="h-5 px-1.5 text-[10px]">{code}</Badge>
-                  ))}
-                  {c.codes.length > 3 && <span className="text-xs text-muted-foreground">+{c.codes.length - 3}</span>}
-                </span>
-              )}
             </span>
-            <span className="w-44 shrink-0 text-right">
+            <span className="w-48 shrink-0 truncate text-xs text-muted-foreground" title={c.codes.join(', ')}>
+              {c.codes.length ? c.codes.join(' · ') : '—'}
+            </span>
+            <span className="w-20 shrink-0 text-right text-sm text-muted-foreground">
+              {c.findingsCount ?? '—'}
+            </span>
+            <span className="w-40 shrink-0 text-right">
               <span className={`text-sm font-semibold ${scoreClass(c.scoreValue)}`}>{c.scoreLabel}</span>{' '}
               <span className="text-sm text-muted-foreground">· {c.status}</span>
               {c.findingsCount !== null && (
