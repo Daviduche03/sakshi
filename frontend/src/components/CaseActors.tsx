@@ -82,11 +82,6 @@ export default function CaseActors({
           />
         ))}
       </div>
-      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        Codenames are generated from the wallet address — they are not real identities. Each note describes what the
-        wallet did, not who owns it.
-      </p>
-
       {groups.map((g) => (
         <section key={g.id}>
           <div className="flex items-baseline justify-between gap-4">
