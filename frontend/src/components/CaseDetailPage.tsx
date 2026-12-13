@@ -7,13 +7,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
 import CandleChart from './CandleChart';
-import HoldersBubbles from './HoldersBubbles';
 import WalletChip from './WalletChip';
-import WalletAvatar from './WalletAvatar';
 import { walletCodename } from '@/lib/walletName';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import CaseGraph from './CaseGraph';
 import CaseActors from './CaseActors';
+import CaseFindings from './CaseFindings';
+import CaseHoldersTab from './CaseHoldersTab';
 import ExitPanel from './ExitPanel';
 
 const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
@@ -175,12 +175,11 @@ export default function CaseDetailPage({
   const poolAttrs: any = (detail?.token as any)?.raw?.included?.find((i: any) => i.type === 'pool')?.attributes ?? {};
   const changes = poolAttrs?.price_change_percentage ?? {};
   const latestSnap = detail?.snapshots?.length ? detail.snapshots[detail.snapshots.length - 1] : null;
-  const fundedBy = new Map((detail?.graph?.nodes ?? []).map((n) => [n.address, n.fundedBy]));
   const findingCodes = [...new Set((detail?.findings ?? []).map((f: any) => f.code))];
 
   const tabs = isToken
     ? ([
-        { id: 'findings', label: `Findings${detail?.findings?.length ? ` (${detail.findings.length})` : ''}` },
+        { id: 'findings', label: `Findings${findingCodes.length ? ` (${findingCodes.length})` : ''}` },
         { id: 'holders', label: 'Holders' },
         { id: 'traders', label: 'Traders' },
         { id: 'graph', label: 'Graph' },
@@ -330,63 +329,13 @@ export default function CaseDetailPage({
             <TabsContent value="findings" className="pt-4">
               <SectionIntro text={S(explanations?.verdict)} />
               {isToken ? (
-                investigating && !detail.findings?.length ? (
-                  <div className="flex flex-col gap-3">
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-2/3" />
-                  </div>
-                ) : detail.findings?.length ? (
-                  <div className="flex flex-col gap-3">
-                    {detail.findings.map((f: any) => (
-                      <div key={f.id} className="flex flex-wrap items-start gap-3">
-                        <Badge variant={f.kind === 'observed' ? 'secondary' : 'outline'} className="mt-0.5 shrink-0">{f.kind}</Badge>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-[15px] leading-relaxed">{cleanFindingText(S(f.message))}</div>
-                        {(() => {
-                          const a = actors.find((x) => (f.evidence ?? []).some((e: any) => e.ref === x.wallet));
-                          return a?.explanation ? (
-                            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{a.explanation}</p>
-                          ) : null;
-                        })()}
-                        {f.kind === 'observed' && explanations?.findings?.find((x: any) => x.code === f.code)?.explanation && (
-                          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground/80">
-                            {S(explanations.findings.find((x: any) => x.code === f.code)?.explanation)}
-                          </p>
-                        )}
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {(f.evidence ?? []).slice(0, 8).map((e: any) => (
-                              <Tooltip key={e.id}>
-                                <TooltipTrigger asChild>
-                                  <a
-                                    href={e.url ?? undefined}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                                  >
-                                    <span className="opacity-70">{e.type}</span>
-                                    {short(e.ref)}
-                                  </a>
-                                </TooltipTrigger>
-                                <TooltipContent className="flex w-[280px] max-w-xs flex-col items-stretch gap-1.5">
-                                  <div className="break-all font-mono text-[11px] opacity-80">{e.ref}</div>
-                                  {(() => {
-                                    const a = actors.find((x) => x.wallet === e.ref);
-                                    return a?.explanation ? <p className="text-xs leading-relaxed">{a.explanation}</p> : null;
-                                  })()}
-                                  <div className="text-[11px] opacity-70">evidence type: {e.type}</div>
-                                </TooltipContent>
-                              </Tooltip>
-                            ))}
-                          </div>
-                        </div>
-                        <span className="shrink-0 text-xs text-muted-foreground">{f.code} · {f.confidence}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No findings recorded for this case.</p>
-                )
+                <CaseFindings
+                  findings={detail.findings as any}
+                  explanations={explanations}
+                  actors={actors}
+                  sanitize={(t) => cleanFindingText(S(t))}
+                  investigating={investigating}
+                />
               ) : payload?.summary ? (
                 <div className="grid gap-4 sm:grid-cols-3">
                   <FlowStat label="Extracted" value={`${Number(payload.summary.totalSolExtracted).toFixed(2)} SOL`} />
@@ -424,28 +373,7 @@ export default function CaseDetailPage({
               <>
                 <TabsContent value="holders" className="pt-4">
                   <SectionIntro text={S(explanations?.holders)} />
-                  <HoldersBubbles
-                    holders={detail.holders ?? []}
-                    fundedBy={fundedBy}
-                    explanations={new Map(actors.map((a) => [a.wallet, a.explanation ?? undefined]))}
-                  />
-                  <div className="mt-4 flex flex-col">
-                    {(detail.holders ?? []).slice(0, 10).map((h) => (
-                      <div key={h.wallet} className="py-1.5">
-                        <div className="flex items-center gap-3">
-                          <WalletChip address={h.wallet} name={h.displayName} explanation={h.explanation} sub={`${h.pctSupply?.toFixed(1)}% of supply · ${fmtUsd(h.valueUsd)}`} />
-                          {h.label && <Badge variant="outline">{h.label}</Badge>}
-                          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-                            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, h.pctSupply ?? 0)}%` }} />
-                          </div>
-                          <span className="w-16 shrink-0 text-right text-sm">{h.pctSupply?.toFixed(1)}%</span>
-                          <span className="w-24 shrink-0 text-right text-sm text-muted-foreground">{fmtUsd(h.valueUsd)}</span>
-                        </div>
-                        {h.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{S(h.explanation)}</p>}
-                      </div>
-                    ))}
-                    {!detail.holders?.length && <p className="text-sm text-muted-foreground">No holder data recorded.</p>}
-                  </div>
+                  <CaseHoldersTab holders={detail.holders ?? []} graph={detail.graph} labels={labelByWallet} />
                 </TabsContent>
 
                 <TabsContent value="traders" className="pt-4">
