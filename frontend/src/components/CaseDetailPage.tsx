@@ -14,6 +14,7 @@ import CaseGraph from './CaseGraph';
 import CaseActors from './CaseActors';
 import CaseFindings from './CaseFindings';
 import CaseHoldersTab from './CaseHoldersTab';
+import CaseTraders from './CaseTraders';
 import ExitPanel from './ExitPanel';
 
 const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
@@ -378,23 +379,7 @@ export default function CaseDetailPage({
 
                 <TabsContent value="traders" className="pt-4">
                   <SectionIntro text={S(explanations?.traders)} />
-                  <div className="flex flex-col">
-                    {(detail.traders ?? []).map((tr) => (
-                      <div key={tr.wallet} className="py-1.5">
-                        <div className="flex items-center gap-3">
-                          <WalletChip address={tr.wallet} name={tr.displayName} explanation={tr.explanation} />
-                          <span className={`ml-auto shrink-0 text-sm font-medium ${(tr.realizedPnlUsd ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                            {tr.realizedPnlUsd !== null ? `${tr.realizedPnlUsd >= 0 ? '+' : '−'}${fmtUsd(Math.abs(tr.realizedPnlUsd))}` : '—'}
-                          </span>
-                          <span className="w-44 shrink-0 text-right text-xs text-muted-foreground">
-                            bought {fmtUsd(tr.totalBuyUsd)} · sold {fmtUsd(tr.totalSellUsd)}
-                          </span>
-                        </div>
-                        {tr.explanation && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{S(tr.explanation)}</p>}
-                      </div>
-                    ))}
-                    {!detail.traders?.length && <p className="text-sm text-muted-foreground">No trader data recorded.</p>}
-                  </div>
+                  <CaseTraders traders={detail.traders ?? []} graph={detail.graph} labels={labelByWallet} />
                 </TabsContent>
 
                 <TabsContent value="graph" className="pt-4">
