@@ -13,6 +13,7 @@ import WalletAvatar from './WalletAvatar';
 import { walletCodename } from '@/lib/walletName';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import CaseGraph from './CaseGraph';
+import CaseActors from './CaseActors';
 import ExitPanel from './ExitPanel';
 
 const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
@@ -503,37 +504,14 @@ export default function CaseDetailPage({
               {actors.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{investigating ? 'Identifying actors…' : 'No actors identified for this case.'}</p>
               ) : (
-                <div className="flex flex-col gap-3">
-                  {actors.map((a) => (
-                    <div key={a.wallet} className="flex items-start gap-3">
-                      <WalletAvatar address={a.wallet} className="size-10 rounded-xl" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold">
-                            {a.labelKind === 'reported' && a.displayName ? a.displayName : walletCodename(a.wallet)}
-                          </span>
-                          <span className="font-mono text-[11px] text-muted-foreground">{short(a.wallet)}</span>
-                        </div>
-                        {(a.explanation ?? a.note) && (
-                          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{S(a.explanation ?? a.note)}</p>
-                        )}
-                        {a.sources?.length > 0 && (
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {a.sources.map((s) => (
-                              <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="text-xs text-muted-foreground underline-offset-2 hover:underline">
-                                {s.tier}: {short(s.url)}
-                              </a>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Badge variant={a.labelKind === 'reported' ? 'secondary' : 'outline'}>{a.labelKind}</Badge>
-                        <span className="text-xs text-muted-foreground">{a.confidence}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <CaseActors
+                  actors={actors}
+                  holders={detail?.holders}
+                  traders={detail?.traders}
+                  graph={detail?.graph}
+                  labels={labelByWallet}
+                  sanitize={S}
+                />
               )}
             </TabsContent>
 
