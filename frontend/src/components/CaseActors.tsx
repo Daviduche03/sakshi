@@ -31,6 +31,9 @@ export default function CaseActors({
   const holderBy = new Map((holders ?? []).map((h) => [h.wallet, h]));
   const traderBy = new Map((traders ?? []).map((t) => [t.wallet, t]));
   const clusterBy = new Map((graph?.clusters ?? []).map((c) => [c.funder, c]));
+  const actorBy = new Map(actors.map((a) => [a.wallet, a]));
+  const fundedByMap = new Map((graph?.nodes ?? []).map((n) => [n.address, n.fundedBy]));
+  const membersOf = (funder: string) => (graph?.edges ?? []).filter((e) => e.from === funder).map((e) => e.to);
   const clean = sanitize ?? ((t?: string | null) => t ?? '');
 
   const groups: { id: string; title: string; blurb: string; rows: ActorRow[] }[] = [
@@ -107,11 +110,38 @@ export default function CaseActors({
                           reported · {a.confidence}
                         </span>
                       )}
+                      {!cluster && fundedByMap.get(a.wallet) && clusterBy.has(fundedByMap.get(a.wallet) as string) && (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">
+                          shared funder
+                        </span>
+                      )}
                     </div>
                     {(a.explanation ?? a.note) && (
-                      <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
+                      <p
+                        className="mt-1 line-clamp-2 max-w-2xl text-xs leading-relaxed text-muted-foreground"
+                        title={clean(a.explanation ?? a.note)}
+                      >
                         {clean(a.explanation ?? a.note)}
                       </p>
+                    )}
+                    {cluster && membersOf(a.wallet).length > 0 && (
+                      <div className="mt-2">
+                        <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                          Wallets this address funded
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {membersOf(a.wallet).map((w) => {
+                            const mh = holderBy.get(w);
+                            return (
+                              <span key={w} className="inline-flex items-center gap-1.5 rounded-full bg-muted py-0.5 pr-2.5 pl-1 text-[11px] font-medium" title={w}>
+                                <WalletAvatar address={w} className="size-4 rounded-full" />
+                                {labelOf(w)}
+                                {mh?.pctSupply != null && <span className="tabular-nums text-muted-foreground">{mh.pctSupply.toFixed(1)}%</span>}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
                     )}
                     {a.sources?.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap gap-2">

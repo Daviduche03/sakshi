@@ -14,6 +14,7 @@ import { walletCodename } from '@/lib/walletName';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import CaseGraph from './CaseGraph';
 import CaseActors from './CaseActors';
+import WalletProfilePanel from './WalletProfilePanel';
 import CaseFindings from './CaseFindings';
 import CaseHoldersTab from './CaseHoldersTab';
 import CaseTraders from './CaseTraders';
@@ -384,18 +385,7 @@ export default function CaseDetailPage({
                   ))}
                 </div>
               ) : payload?.address ? (
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <FlowStat label="SOL balance" value={`${payload.solBalance?.toFixed(2) ?? '—'} SOL`} />
-                  <FlowStat label="First funder" value={payload.funding?.fundedBy ? short(payload.funding.fundedBy) : 'unknown'} mono />
-                  <FlowStat label="Token balances" value={String(payload.topTokenBalances?.length ?? 0)} />
-                  <div className="flex flex-wrap gap-2 sm:col-span-3">
-                    {(payload.topTokenBalances ?? []).slice(0, 8).map((t: any) => (
-                      <span key={t.mint} className="font-mono text-xs text-muted-foreground">
-                        <a href={acctUrl(t.mint)} target="_blank" rel="noreferrer" className="hover:underline">{short(t.mint)}</a> {Number(t.amountUi).toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <WalletProfilePanel payload={payload} onOpenCase={(id) => navigate('/cases/' + id)} />
               ) : (
                 <p className="text-sm text-muted-foreground">{investigating ? 'Agent is working…' : 'No flow data recorded.'}</p>
               )}
@@ -446,7 +436,13 @@ export default function CaseDetailPage({
 
             <TabsContent value="actors" className="pt-4">
               {actors.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{investigating ? 'Identifying actors…' : 'No actors identified for this case.'}</p>
+                <p className="text-sm text-muted-foreground">
+                  {investigating
+                    ? 'Identifying actors…'
+                    : c.subjectType === 'wallet'
+                      ? 'No separate actor identities recorded for this wallet — see the Flow tab for its funder, linked wallets and cases.'
+                      : 'No actors identified for this case.'}
+                </p>
               ) : (
                 <CaseActors
                   actors={actors}
