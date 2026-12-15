@@ -2,11 +2,11 @@
 
 # sakshi
 
-**Your own ZachXBT.** An autonomous Solana investigation agent with one unified case file:
+An autonomous Solana investigation agent with one unified case file:
 
 - **Rug mode** — watches new Solana pools on CoinGecko, opens a case when a token
   shows rug-style patterns, and builds a file where **every claim links to evidence**.
-- **Zach mode** — paste any suspicious transaction or wallet: sakshi reconstructs who
+- **Transaction & wallet tracing** — paste any suspicious transaction or wallet: sakshi reconstructs who
   gained/lost, follows the money forward hop by hop, and profiles wallets against
   every case it has linked before (cross-case actor memory).
 
@@ -63,7 +63,7 @@ to the deterministic pipeline. Every tool call is logged and shown on the case p
 
 **AI layer** — the model only *explains* what deterministic code found: per-tab
 plain-English explanations (verdict, findings, holders, traders, graph, exit,
-trades, actors), case headline/summary, Zach-mode narrative, and actor identity
+trades, actors), case headline/summary, trace narrative, and actor identity
 candidates. All output is shape-validated and grounded in the digest the code
 built; identity names appear only when a web source explicitly links them
 (attributed + confidence), never invented. Any failure falls back to templates,
@@ -72,7 +72,7 @@ OpenAI-compatible chat endpoint — Meta Model API by default
 (`https://api.meta.ai/v1`, model `muse-ember-1.1`, key `MODEL_API_KEY`/`AI_API_KEY`),
 OpenCode Zen free variant supported via `AI_BASE_URL`/`AI_MODEL`.
 
-**Zach mode** (`api/src/modules/tracer/`, see [docs/zach-mode.md](docs/zach-mode.md)):
+**Transaction & wallet tracing** (`api/src/modules/tracer/`, see [docs/tracing.md](docs/tracing.md)):
 paste a transaction signature → balance-delta reconstruction (who gained/lost SOL
 and tokens, top extractor, token movers by owner) → follow each top extractor's
 next value-sending transactions forward. Paste a wallet → profile (first funder,
@@ -81,7 +81,7 @@ intent (hack vs legitimate withdrawal) is never asserted — identical shapes oc
 in both. A trace is a process inside a case, not a separate entity: it lands in
 the same unified `cases` table as rug investigations.
 
-**Semantic intake** — free text ("the wallet that drained the ZACHXBT pool") is
+**Semantic intake** — free text ("the wallet that drained the pool") is
 resolved against past cases by Gemini embeddings (`gemini-embedding-001`, 768-dim
 truncated + renormalized, cosine search in app code, threshold 0.50 — calibrated
 live), then exact text match, then validated web resolution. Unvalidated ids are
@@ -213,9 +213,9 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 | `POST /api/cases` `{mint}` / `{subjectType,subjectId}` / `{subjectId}` / `{text}` | Open + investigate (async, `202`); auto-detects token/wallet/transaction; free text resolves semantically |
 | `GET /api/exit?mint=` | Exit exposure for any mint |
 | `POST /api/watcher/run` | Run one watcher cycle now |
-| `POST /api/trace/transaction` `{signature}` | Zach mode: reconstruct flow + forward hops, saved as a theft case |
-| `POST /api/trace/wallet` `{address}` | Zach mode: wallet profile + DB links, saved as an actor case |
-| `GET /api/traces`, `GET /api/trace/:id` | Saved Zach-mode traces (backed by cases) |
+| `POST /api/trace/transaction` `{signature}` | Reconstruct flow + forward hops, saved as a theft case |
+| `POST /api/trace/wallet` `{address}` | Wallet profile + DB links, saved as an actor case |
+| `GET /api/traces`, `GET /api/trace/:id` | Saved traces (backed by cases) |
 | `GET /api/health` | DB + key presence |
 
 ## Verify
@@ -229,4 +229,4 @@ npm --prefix api run db:migrate                      # applies api/drizzle migra
 
 Live calibration on real tokens (scores, false-positive controls, signal-by-signal)
 is documented in [docs/rug-case-studies.md](docs/rug-case-studies.md) §12;
-Zach-mode forward tracing is documented in [docs/zach-mode.md](docs/zach-mode.md).
+Transaction/wallet tracing is documented in [docs/tracing.md](docs/tracing.md).

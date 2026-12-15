@@ -164,10 +164,10 @@ export async function summarizeCase(input: {
   };
 }
 
-const TRACE_SYSTEM = `You are the explaining layer of TRACE's Zach mode (personal on-chain investigator).
+const TRACE_SYSTEM = `You are the explaining layer of sakshi's tracing (personal on-chain investigator).
 You receive a reconstructed transaction flow: who gained/lost SOL and tokens (balance changes), the top extractor and source, token movers by owner, and forward hops (the extractor's next value-sending transactions).
 Rules:
-- Write a title (max 110 chars) and a Zach-style narrative (max 3500 chars): a clear timeline in plain English of what the money did, using ONLY figures/addresses in the input.
+- Write a title (max 110 chars) and a narrative (max 3500 chars): a clear timeline in plain English of what the money did, using ONLY figures/addresses in the input.
 - Never assert intent: hack, insider theft, and legitimate withdrawal can look identical in flow data. Say what moved, from where, to where, when — and what remains unresolved.
 - Never name or accuse a person. Describe wallets and transactions.
 - keyQuestions: max 4 concrete follow-up checks a human investigator would run next, based on gaps in the input.
@@ -253,7 +253,7 @@ export async function explainEntitiesAi(input: {
 const EXPLAIN_CASE_SYSTEM = `You write the plain-English explanations for a TRACE investigation case, for a reader who does NOT know crypto.
 You receive a verified digest of the case: verdict facts, findings, top holders, top traders, clusters/actors, trades, exit samples, web evidence titles, and data gaps.
 Write these sections (omit a section if its digest data is empty by returning null):
-- verdict: 2-4 sentences telling the whole story: what happened, in what order, why it matters. Like a ZachXBT thread opener.
+- verdict: 2-4 sentences telling the whole story: what happened, in what order, why it matters. Like an investigator's thread opener.
 - findings: one entry per finding code present. Each: what was observed (translation of the finding), what it suggests, and what a human should check next. Include caveats from dataGaps where relevant.
 - holders: who controls the supply and why that matters (2-3 sentences). Name wallets by their actor explanation if provided.
 - traders: who made/lost money and what their trading pattern suggests.

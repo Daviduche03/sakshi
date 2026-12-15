@@ -1,19 +1,17 @@
-# Zach mode — TRACE as "your own ZachXBT"
+# Transaction & wallet tracing
 
-TRACE's goal: give everyone a personal on-chain investigator. ZachXBT is the
-reference standard — pseudonymous investigator whose threads (every claim linked
-to a transaction) expose rugs, hacks, and laundering, and whose alerts to
-exchanges/authorities have helped freeze stolen funds.
+sakshi's goal: give everyone a personal on-chain investigator — every claim
+linked to a transaction, covering rugs, hacks, and laundering.
 
 ## The three modes
 
 | Mode | Input | Output | Status |
 |---|---|---|---|
 | **Rug** | New pools (watcher) or any mint | Case file: 12 signals, wallet graph, timeline, exit exposure | ✅ Built, live-calibrated (§12 of rug-case-studies.md) |
-| **Hack** | A suspicious **transaction signature** | Flow reconstruction: who gained/lost SOL+tokens, top extractor/source, token movers by owner, parsed transfers, **forward hops** (extractor's next value-sending txs), endpoint classification (wallet / token-account / program-or-pool) | ✅ v1 built + live-verified |
-| **Actor** | A **wallet address** | Profile: exists?, SOL + top token balances (Token + Token-2022), first funder (DB cache → RPC), DB memory: wallets it funded, siblings via funder, rug cases it appears in, recent signatures | ✅ v1 built + live-verified |
+| **Transaction** | A suspicious **transaction signature** | Flow reconstruction: who gained/lost SOL+tokens, top extractor/source, token movers by owner, parsed transfers, **forward hops** (extractor's next value-sending txs), endpoint classification (wallet / token-account / program-or-pool) | ✅ v1 built + live-verified |
+| **Wallet** | A **wallet address** | Profile: exists?, SOL + top token balances (Token + Token-2022), first funder (DB cache → RPC), DB memory: wallets it funded, siblings via funder, rug cases it appears in, recent signatures | ✅ v1 built + live-verified |
 
-## How hack mode works (v1)
+## How transaction tracing works (v1)
 
 1. `getTransaction` (jsonParsed) → align account keys incl. loaded addresses →
    pre/post balance deltas per account (SOL) and per (account, mint) (tokens).
@@ -28,7 +26,7 @@ exchanges/authorities have helped freeze stolen funds.
 5. Every run persisted as a unified case (`cases` table, subject = transaction/wallet, kind = theft/actor, report in `payload`) — the saved trace list is the beginning
    of cross-incident memory: the same extractor address in two reports is visible by eye.
 
-**Live verification (11 Dec 2026):** the documented $ZACHXBT withdrawal tx
+**Live verification (11 Dec 2026):** a documented withdrawal tx
 (`4zzkLcEY…`, Jan 2025) traced end-to-end: **340.04 SOL extracted**, top extractor =
 the wallet named in CoinTelegraph's investigation, top source = the pool's token
 account (−340.05 SOL), token leg back to the extractor identified. Wallet profile
@@ -38,8 +36,8 @@ and an honest funding result (heavy-history wallet → unknown, never guessed).
 ## Hard limits, stated plainly
 
 - **Intent is unknowable from flow alone.** A hacked wallet drain, an insider dump,
-  and a legitimate LP withdrawal (SLERF burn, $ZACHXBT's own contested withdrawal)
-  can produce identical balance shapes. TRACE reports movements; humans/Zach infer intent.
+  and a legitimate LP withdrawal (SLERF burn, a contested LP withdrawal)
+  can produce identical balance shapes. sakshi reports movements; humans infer intent.
 - **Forward window:** scans 25 post-incident transactions per extractor and pages
   ≤20,000 signatures back. Hyperactive wallets may not reach the incident
   (reported explicitly in `forwardErrors`); fresh attacker wallets trace completely.
@@ -47,14 +45,14 @@ and an honest funding result (heavy-history wallet → unknown, never guessed).
   a private RPC URL materially improves depth. See §12 calibration notes.
 - **No labels database** (cut for the hackathon): endpoints are classified by
   account type, not named ("Binance deposit #12"). Named-entity attribution
-  (the OSINT half of Zach's work — handles, companies, leaked sheets) is roadmap,
-  and TRACE's founding rule (describe wallets/transactions, never accuse persons)
+  (OSINT — handles, companies, leaked sheets) is roadmap,
+  and sakshi's founding rule (describe wallets/transactions, never accuse persons)
   applies to anything found later.
-- **CoinGecko's role in hack mode:** token/pool/price context and the rug-mode
+- **CoinGecko's role in transaction tracing:** token/pool/price context and the rug-mode
   backbone. Exploit transactions themselves come from Solana RPC — CoinGecko does
-  not expose raw program instructions, and TRACE doesn't pretend otherwise.
+  not expose raw program instructions, and sakshi doesn't pretend otherwise.
 
-## Roadmap to "as good as Zach"
+## Roadmap
 
 1. **Actor graph (next):** entity resolution across traces — same-cluster detection
    over unified `cases` payloads + rug `wallets` (shared funders, shared destinations,
@@ -68,7 +66,7 @@ and an honest funding result (heavy-history wallet → unknown, never guessed).
 4. **OSINT layer (opt-in, careful):** public labels for wallets (from published
    investigations, with sources) — never scraped/doxxed identity inference.
 5. **Alerting:** watchlist watches — "any case/trace touching these addresses"
-   pushed to the owner: the personal-Zach subscription.
+   pushed to the owner: watchlist alerts.
 
 The demo narrative: *paste a mint → rug case in minutes; paste a drain → follow
 the money. Every claim linked to a transaction.*

@@ -10,7 +10,7 @@ interface ChatMessage {
   content: string;
 }
 
-const SUGGESTIONS = ['Summarize this case', 'What are the top risks?', 'What does Zach mode do?'];
+const SUGGESTIONS = ['Summarize this case', 'What are the top risks?', 'How does tracing work?'];
 
 /**
  * Chat side panel (design phase) — UI only, no API wired yet.

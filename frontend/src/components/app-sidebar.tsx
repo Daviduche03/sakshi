@@ -55,8 +55,8 @@ export function AppSidebar({
                 <RadarIcon className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">TRACE</span>
-                <span className="truncate text-xs">your own ZachXBT</span>
+                <span className="truncate font-medium">sakshi</span>
+                <span className="truncate text-xs">on-chain investigator</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -139,7 +139,7 @@ export function AppSidebar({
 
       <SidebarFooter>
         <NavUser
-          user={{ name: 'TRACE Operator', email: 'everyone gets a ZachXBT', avatar: '' }}
+          user={{ name: 'sakshi Operator', email: 'operator@sakshi', avatar: '' }}
           onNavigate={onNavigate}
         />
       </SidebarFooter>

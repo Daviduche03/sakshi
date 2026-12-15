@@ -13,11 +13,11 @@ import type {
 const short = (a: string) => (a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a);
 
 /**
- * Zach mode (v1): reconstruct value flow of one transaction from balance
+ * Transaction tracing (v1): reconstruct value flow of one transaction from balance
  * deltas, identify extractors, then follow top extractors' next outgoing
  * transactions (forward tracing). Everything is observed balance movement;
  * intent (hack vs legitimate withdrawal) is never asserted — SLERF and the
- * $ZACHXBT case show identical shapes with opposite meanings.
+ * a documented contested withdrawal show identical shapes with opposite meanings.
  */
 export async function traceTransaction(
   signature: string,

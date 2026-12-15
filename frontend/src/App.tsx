@@ -99,7 +99,7 @@ export default function App() {
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem className="hidden md:block">
-                    <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setView('overview'); }}>TRACE</BreadcrumbLink>
+                    <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setView('overview'); }}>sakshi</BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator className="hidden md:block" />
                   <BreadcrumbItem>
@@ -210,7 +210,7 @@ export default function App() {
             <CaseDetailPage caseId={selectedCaseId} onBack={() => setView('cases')} />
           ) : null}
         </SidebarInset>
-        {chatOpen && <ChatPanel contextLabel="TRACE" onClose={() => setChatOpen(false)} />}
+        {chatOpen && <ChatPanel contextLabel="sakshi" onClose={() => setChatOpen(false)} />}
       </SidebarProvider>
     </TooltipProvider>
   );

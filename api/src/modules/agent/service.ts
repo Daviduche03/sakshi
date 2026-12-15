@@ -153,7 +153,7 @@ export async function investigateCase(caseId: string) {
 async function investigateDeterministic(caseId: string) {
   const [caseRow] = await db.select().from(cases).where(eq(cases.id, caseId));
   if (!caseRow) throw new Error(`case ${caseId} not found`);
-  if (caseRow.subjectType !== 'token') throw new Error('investigateCase only supports token (rug) cases; transaction/wallet subjects are traced via Zach mode');
+  if (caseRow.subjectType !== 'token') throw new Error('investigateCase only supports token (rug) cases; transaction/wallet subjects are traced via the transaction/wallet tracing endpoints');
   const mint = caseRow.tokenMint ?? caseRow.subjectId;
   const budget = new Budget(caseId, config.maxToolCallsPerRun);
   await db.update(cases).set({ status: 'investigating', updatedAt: new Date() }).where(eq(cases.id, caseId));
