@@ -78,7 +78,7 @@ export async function listCases(opts: {
   status?: string;
   minScore?: number;
 } = {}): Promise<CaseListItem[]> {
-  let rows = await listCasesWithTokens(100);
+  let rows = await listCasesWithTokens(500);
   if (opts.status) rows = rows.filter((r) => r.c.status === opts.status);
   if (opts.minScore !== undefined) rows = rows.filter((r) => r.c.score >= (opts.minScore as number));
   const out: CaseListItem[] = [];

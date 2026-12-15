@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookmarkIcon, SearchIcon } from 'lucide-react';
+import { BookmarkIcon, ChevronLeftIcon, ChevronRightIcon, SearchIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,9 +43,11 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
   const [filter, setFilter] = useState<'All' | CaseKind>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => { loadCases(); }, [loadCases]);
+  useEffect(() => { setPage(0); }, [filter, search]);
   useEffect(() => {
     let alive = true;
     fetchSavedIds().then((ids) => { if (alive) setSavedIds(ids); }).catch(() => {});
@@ -84,6 +86,11 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
   }, [all, filter, search]);
 
   const flagged = cases.filter((c) => c.status === 'flagged').length;
+
+  const PAGE_SIZE = 10;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const paged = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-10">
@@ -135,7 +142,7 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
         {loading && filtered.length === 0 && [0, 1, 2, 3].map((i) => (
           <div key={i} className="px-4 py-3"><Skeleton className="h-10 w-full" /></div>
         ))}
-        {filtered.map((c) => (
+        {paged.map((c) => (
           <button
             key={`${c.kind}-${c.id}`}
             onClick={() => { setSelectedId(c.id); onOpenCase(c.id); }}
@@ -184,6 +191,29 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
         {filtered.length === 0 && (
           <div className="px-4 py-6 text-sm text-muted-foreground">
             No cases match — run an investigation from the Overview input.
+          </div>
+        )}
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex items-center justify-between px-2 py-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={safePage === 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+            >
+              <ChevronLeftIcon className="size-4" /> Previous
+            </Button>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              Page {safePage + 1} of {pageCount} · {filtered.length} cases
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={safePage >= pageCount - 1}
+              onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+            >
+              Next <ChevronRightIcon className="size-4" />
+            </Button>
           </div>
         )}
         </div>
