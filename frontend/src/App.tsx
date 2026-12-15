@@ -5,6 +5,7 @@ import CasesPage from './components/CasesPage';
 import OverviewPage from './components/OverviewPage';
 import CaseDetailPage from './components/CaseDetailPage';
 import ActorsPage from './components/ActorsPage';
+import ActorDetailPage from './components/ActorDetailPage';
 import WatcherPage from './components/WatcherPage';
 import SavedPage from './components/SavedPage';
 import { navigate, useRoute } from '@/lib/router';
@@ -45,6 +46,7 @@ export default function App() {
     path === '/cases' ||
     Boolean(params.id) ||
     path === '/actors' ||
+    path.startsWith('/actors/') ||
     path === '/watcher' ||
     path === '/saved';
 
@@ -96,6 +98,8 @@ export default function App() {
             <CasesPage onOpenCase={(id) => navigate('/cases/' + id)} />
           ) : params.id ? (
             <CaseDetailPage caseId={params.id} onBack={() => navigate('/cases')} />
+          ) : path.startsWith('/actors/') ? (
+            <ActorDetailPage address={decodeURIComponent(path.slice('/actors/'.length))} />
           ) : path === '/actors' ? (
             <ActorsPage />
           ) : path === '/watcher' ? (

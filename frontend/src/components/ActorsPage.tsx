@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Link, navigate } from '@/lib/router';
-import { api, getActors, short, type ActorEntry } from '@/lib/api';
+import { getActors, short, type ActorEntry } from '@/lib/api';
 import WalletAvatar from './WalletAvatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -46,17 +46,9 @@ export default function ActorsPage() {
   }, [actors]);
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const [opening, setOpening] = useState<string | null>(null);
 
-  async function openActor(wallet: string) {
-    if (opening) return;
-    setOpening(wallet);
-    try {
-      const r = await api.openWalletCase(wallet);
-      navigate(`/cases/${r.caseId}`);
-    } catch {
-      setOpening(null);
-    }
+  function openActor(wallet: string) {
+    navigate(`/actors/${wallet}`);
   }
 
   return (
@@ -95,8 +87,8 @@ export default function ActorsPage() {
               <div key={g.wallet} className="flex items-start gap-3 px-4 py-3">
                 <button
                   type="button"
-                  onClick={() => void openActor(g.wallet)}
-                  disabled={opening === g.wallet}
+                  onClick={() => openActor(g.wallet)}
+                 
                   title="Open wallet case"
                   className="mt-0.5 shrink-0 rounded-lg transition-opacity hover:opacity-80 disabled:opacity-50"
                 >
@@ -106,8 +98,8 @@ export default function ActorsPage() {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <button
                       type="button"
-                      onClick={() => void openActor(g.wallet)}
-                      disabled={opening === g.wallet}
+                      onClick={() => openActor(g.wallet)}
+                      
                       className="text-sm font-semibold hover:underline disabled:opacity-50"
                     >
                       {reported ? reported.displayName : short(g.wallet)}

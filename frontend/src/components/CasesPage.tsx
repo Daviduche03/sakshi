@@ -27,7 +27,7 @@ interface UnifiedCase {
 }
 
 
-const FILTERS: ('All' | CaseKind)[] = ['All', 'Rug', 'Theft', 'Actor'];
+const FILTERS: ('All' | CaseKind)[] = ['All', 'Rug', 'Theft'];
 
 function scoreClass(score: number | null): string {
   if (score === null) return 'text-foreground';
@@ -61,7 +61,7 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
     p.catch(() => setSavedIds((prev) => (was ? [id, ...prev] : prev.filter((x) => x !== id))));
   }
 
-  const all: UnifiedCase[] = useMemo(() => cases.map((c) => ({
+  const all: UnifiedCase[] = useMemo(() => cases.filter((c) => c.kind !== 'actor').map((c) => ({
       id: c.id,
       kind: c.kind === 'theft' ? 'Theft' : c.kind === 'actor' ? 'Actor' : 'Rug',
       subject: c.token?.symbol ?? short(c.subjectId),
