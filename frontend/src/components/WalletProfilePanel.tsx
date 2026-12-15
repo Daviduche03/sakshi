@@ -140,15 +140,28 @@ export default function WalletProfilePanel({
           <div className="mt-2 divide-y divide-border/60 overflow-hidden rounded-xl bg-sidebar">
             {signatures.slice(0, 8).map((s) => (
               <div key={s.signature} className="flex items-center gap-3 px-4 py-2 text-sm">
+                <span className="shrink-0 font-medium capitalize">{s.kind ?? 'transaction'}</span>
+                {s.counterparty && <WalletChip address={s.counterparty} />}
                 <a
                   href={`https://solscan.io/tx/${s.signature}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  className="ml-auto min-w-0 truncate font-mono text-[11px] text-muted-foreground hover:text-foreground hover:underline"
                   title={s.signature}
                 >
                   {short(s.signature)}
                 </a>
+                {s.solDeltaSol != null && (
+                  <span
+                    className={`shrink-0 tabular-nums ${
+                      s.solDeltaSol > 0.000001 ? 'text-emerald-400' : s.solDeltaSol < -0.000001 ? 'text-red-400' : 'text-muted-foreground'
+                    }`}
+                    title="This wallet's SOL change in this transaction"
+                  >
+                    {s.solDeltaSol > 0.000001 ? '+' : s.solDeltaSol < -0.000001 ? '−' : ''}
+                    {Math.abs(s.solDeltaSol).toFixed(4)} SOL
+                  </span>
+                )}
                 {s.err && (
                   <span className="shrink-0 rounded-full bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-400 uppercase">
                     failed

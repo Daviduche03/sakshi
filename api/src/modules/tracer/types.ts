@@ -102,6 +102,6 @@ export interface WalletProfileReport {
     siblingsViaFunder: string[];
     cases: { caseId: string; tokenMint: string; symbol: string | null; score: number; status: string; roles: string[] }[];
   };
-  recentSignatures: { signature: string; blockTime: string | null; err: boolean }[];
+  recentSignatures: { signature: string; blockTime: string | null; err: boolean; kind: string; solDeltaSol: number | null; counterparty: string | null }[];
   generatedAt: string;
 }

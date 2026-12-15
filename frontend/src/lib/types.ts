@@ -78,7 +78,7 @@ export interface WalletProfileReport {
   funding: { fundedBy: string | null; fundedAt: string | null; amountSol: number | null; truncated: boolean; source: string } | null;
   topTokenBalances: { mint: string; amountUi: number }[];
   dbLinks: { fundedByMe: string[]; siblingsViaFunder: string[]; cases: { caseId: string; tokenMint: string; symbol: string | null; score: number; status: string; roles: string[] }[] };
-  recentSignatures: { signature: string; blockTime: string | null; err: boolean }[];
+  recentSignatures: { signature: string; blockTime: string | null; err: boolean; kind?: string | null; solDeltaSol?: number | null; counterparty?: string | null }[];
   generatedAt: string;
 }
 

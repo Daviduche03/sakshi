@@ -255,11 +255,51 @@ export async function walletProfile(address: string): Promise<WalletProfileRepor
   let recentSignatures: WalletProfileReport['recentSignatures'] = [];
   try {
     const sigs = await rpcCall<any[]>('getSignaturesForAddress', [address, { limit: 20 }]);
-    recentSignatures = (sigs ?? []).map((s) => ({
+    const base = (sigs ?? []).map((s) => ({
       signature: s.signature,
       blockTime: s.blockTime ? new Date(s.blockTime * 1000).toISOString() : null,
       err: Boolean(s.err),
+      kind: 'transaction',
+      solDeltaSol: null as number | null,
+      counterparty: null as string | null,
     }));
+    // Enrich the first 8 with what each transaction actually did for this
+    // wallet: kind, this wallet's SOL delta, biggest counterparty. A bare
+    // signature list tells the reader nothing.
+    const SWAP_PROGRAMS = new Set([
+      'JUP6LkbZbjS1jRKwbDPNZqfLQLqLmkSC88hScgx9JkN', // Jupiter v6
+      '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp', // Raydium AMM
+      '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P', // pump.fun
+      'pAMMBay6oce8Be9eb63h3TSU2T6AWi1QAHc9x94zVDb', // pump.fun AMM
+    ]);
+    for (const s of base.slice(0, 8)) {
+      try {
+        const tx = await rpcCall<any>('getTransaction', [s.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
+        if (!tx?.meta) continue;
+        const keys: string[] = (tx.transaction?.message?.accountKeys ?? []).map((k: any) => (typeof k === 'string' ? k : k.pubkey));
+        const idx = keys.indexOf(address);
+        if (idx >= 0) {
+          s.solDeltaSol = ((tx.meta.postBalances?.[idx] ?? 0) - (tx.meta.preBalances?.[idx] ?? 0)) / 1e9;
+          let bestAbs = 0;
+          keys.forEach((k: string, i: number) => {
+            if (i === idx) return;
+            const d = Math.abs(((tx.meta.postBalances?.[i] ?? 0) - (tx.meta.preBalances?.[i] ?? 0)) / 1e9);
+            if (d > bestAbs) { bestAbs = d; s.counterparty = k; }
+          });
+          if (bestAbs < 0.000001) s.counterparty = null;
+        }
+        const ixs: any[] = [
+          ...(tx.transaction?.message?.instructions ?? []),
+          ...((tx.meta.innerInstructions ?? []) as any[]).flatMap((g: any) => g.instructions ?? []),
+        ];
+        if (s.err) s.kind = 'failed transaction';
+        else if (ixs.some((ix) => SWAP_PROGRAMS.has(ix.programId) || String(ix.parsed?.type ?? '').includes('swap'))) s.kind = 'swap';
+        else if (ixs.some((ix) => ix.program === 'system' && ix.parsed?.type === 'transfer')) s.kind = 'SOL transfer';
+        else if (ixs.some((ix) => ix.program === 'spl-token' || ix.programId === 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' || ix.programId === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEB')) s.kind = 'token transfer';
+        else if (ixs.some((ix) => ix.program === 'vote')) s.kind = 'vote';
+      } catch {}
+    }
+    recentSignatures = base;
   } catch {}
 
   return {
