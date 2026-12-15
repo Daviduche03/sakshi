@@ -1,91 +1,143 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# TRACE
+# sakshi
 
-**Your own ZachXBT.** An autonomous agent with two modes:
+**Your own ZachXBT.** An autonomous Solana investigation agent with one unified case file:
 
 - **Rug mode** — watches new Solana pools on CoinGecko, opens a case when a token
-  shows rug-style patterns, and builds a case file where **every claim links to a transaction**.
-- **Zach mode** — paste any suspicious transaction or wallet: TRACE reconstructs who
-  gained/lost, follows the money forward hop by hop, and recalls every wallet/case it
-  has linked before (cross-case actor memory).
+  shows rug-style patterns, and builds a file where **every claim links to evidence**.
+- **Zach mode** — paste any suspicious transaction or wallet: sakshi reconstructs who
+  gained/lost, follows the money forward hop by hop, and profiles wallets against
+  every case it has linked before (cross-case actor memory).
 
-Nobody has to start the rug investigation. For hacks, you start it with one signature.
+Nobody has to start the rug investigation. For hacks, you start it with one signature
+(or just type a description — see *Semantic intake* below).
 
 > Founding rule: everything the agent discovers becomes a structured, traceable record.
 > Each finding is tagged *observed* (a fact on-chain) or *inferred* (a hypothesis).
 > The product never names or accuses a person — findings describe wallets and
 > transactions, and are automated evidence-linked observations that need human review.
 
-Built for the Superteam × CoinGecko Long Tail hackathon (AI agents track).
-Submission deadline: **15 Dec 2026, 23:59 UTC** (Tuesday evening Lagos time is the real deadline).
+Built for the Superteam × CoinGecko Long Tail hackathon, **AI Agents track**.
 
 ## How it works
 
-1. **Watch** — every 5 minutes, fetch newest Solana pools (`/onchain/networks/solana/new_pools`).
-   Skip pools already seen or below $5,000 reserve; save a snapshot of each.
-2. **Triage (no model)** — cheap score from reserve, buyers/sellers, volume, price change.
-   Investigate only the top few newly-seen tokens per cycle.
-3. **Collect** — pool trades, top holders, top traders, OHLCV for the token's main pool.
-4. **Compute** — early buyers (bought within 10s of pool creation), concentration, PnL leaders.
+1. **Watch** — every 5 minutes, fetch newest Solana pools
+   (`/onchain/networks/solana/new_pools`). Skip pools already seen or below $5,000
+   reserve; save a snapshot of each.
+2. **Triage (no model)** — cheap score from reserve, buyers/sellers, volume, price
+   change. Investigate only the top few newly-seen tokens per cycle.
+3. **Collect (CoinGecko, live)** — pool trades (cursor pagination), top holders,
+   top traders, minute OHLCV for the token's main pool. Raw responses are stored
+   beside every normalized row.
+4. **Compute** — early buyers (bought within 10s of pool creation), concentration,
+   PnL leaders.
 5. **Trace funding** — up to 10 wallets, one hop, via **Solana RPC fallback**
-   (`getSignaturesForAddress` → oldest tx → first inbound SOL transfer). Cached permanently.
-   Helius `/funded-by` is paid-plan only, hence the fallback.
-6. **Cluster + signals** — code groups wallets by immediate funder and runs deterministic
-   rules: `EARLY_BUNDLE`, `SHARED_FUNDER`, `FRESH_FUNDED`, `CONCENTRATION`,
-   `COORDINATED_EXIT`, `LIQUIDITY_DRAIN`, `PNL_SKEW`, `PROFIT_CONCENTRATION`,
-   `SINGLE_WHALE_EXIT`, `SLOW_DRIP_EXIT`, `FANOUT_FUNDER`, and `WASH_PATTERN`
-   (round-trip fleets + distributed wash + concentrated share).
-   Score = sum of weights capped at 100; a case reaches the feed ("flagged") at ≥ 40.
+   (`getSignaturesForAddress` → oldest tx → first inbound SOL transfer). Cached
+   permanently. Helius `/funded-by` is paid-plan only, hence the fallback.
+6. **Cluster + signals** — code groups wallets by immediate funder and runs 12
+   deterministic rules: `EARLY_BUNDLE`, `SHARED_FUNDER`, `FRESH_FUNDED`,
+   `CONCENTRATION`, `COORDINATED_EXIT`, `LIQUIDITY_DRAIN`, `PNL_SKEW`,
+   `PROFIT_CONCENTRATION`, `SINGLE_WHALE_EXIT`, `SLOW_DRIP_EXIT`, `FANOUT_FUNDER`,
+   and `WASH_PATTERN` (round-trip fleets + distributed wash + concentrated share).
+   Score = sum of weights capped at 100; a case is `flagged` at ≥ 40.
    Thresholds were recalibrated against 15+ documented rugs — see
    [docs/rug-case-studies.md](docs/rug-case-studies.md), incl. the live run (§12).
 7. **Record** — `recordFinding` refuses any finding with **zero evidence rows**.
    Observed and inferred text are stored as separate, labelled findings.
-8. **Re-check** — flagged cases are re-investigated each watcher cycle, which is how
-   liquidity drains and coordinated exits are caught as they happen.
+8. **Re-check** — flagged cases are re-investigated each watcher cycle, which is
+   how liquidity drains and coordinated exits are caught as they happen.
 
-**AI layer** (`api/src/modules/agent/ai.ts`, Muse Ember 1.1 via any OpenAI-compatible
-endpoint — Meta Model API by default, OpenCode Zen free variant supported): the model only
-*explains* what deterministic code found (case headline/summary, Zach-mode thread narrative)
-and lists uncertainties. Its input is finding ids/figures only; output is shape-validated
-and id-filtered; any failure falls back to templates. With no key set, everything runs
-deterministically as before. Set `MODEL_API_KEY` (Meta, starts `LLM_`) or `AI_API_KEY` in
-the root `.env`; `aiSummarize` appears in the agent trace when active.
+Investigations are **async**: `POST /api/cases` returns `202` immediately and the
+case fills in live over SSE (`GET /api/cases/:id/stream`). A snapshot of prices,
+candles and exit exposure is persisted at close, so a case page never silently
+changes after the fact.
+
+**Agent loop (optional, `AI_AGENT_LOOP=1`)** — instead of a fixed pipeline, a
+model drives the same tools (`getToken`, `getPoolTrades`, `getTopHolders`,
+`getTopTraders`, `getWalletFunding`, `runSignals`, `recordFinding`, …) under hard
+budgets: ≤15 tool calls, ≤10 wallets traced, evidence required for every finding,
+verdict must match the computed score, and signals are auto re-run before close if
+funding traces landed after them. Any failure before the first finding falls back
+to the deterministic pipeline. Every tool call is logged and shown on the case page.
+
+**AI layer** — the model only *explains* what deterministic code found: per-tab
+plain-English explanations (verdict, findings, holders, traders, graph, exit,
+trades, actors), case headline/summary, Zach-mode narrative, and actor identity
+candidates. All output is shape-validated and grounded in the digest the code
+built; identity names appear only when a web source explicitly links them
+(attributed + confidence), never invented. Any failure falls back to templates,
+and with no key set everything still runs deterministically. Provider: any
+OpenAI-compatible chat endpoint — Meta Model API by default
+(`https://api.meta.ai/v1`, model `muse-ember-1.1`, key `MODEL_API_KEY`/`AI_API_KEY`),
+OpenCode Zen free variant supported via `AI_BASE_URL`/`AI_MODEL`.
 
 **Zach mode** (`api/src/modules/tracer/`, see [docs/zach-mode.md](docs/zach-mode.md)):
-paste a transaction signature → balance-delta reconstruction (who gained/lost SOL and
-tokens, top extractor, token movers by owner) → follow each top extractor's next
-value-sending transactions forward. Paste a wallet → profile (first funder, balances,
-DB-linked wallets and cases). Movements are reported as observed facts; intent
-(hack vs legitimate withdrawal) is never asserted — identical shapes occur in both.
-**Web intelligence** (`api/src/modules/webintel/`): Firecrawl search+scrape gathers
-reported coverage per case (news, investigator threads; source-tiered primary/
-reporting/social/web, stored raw in `web_evidence`); the AI summary may cite
-identities only as attributed reporting. Set `FIRECRAWL_API_KEY` to enable.
+paste a transaction signature → balance-delta reconstruction (who gained/lost SOL
+and tokens, top extractor, token movers by owner) → follow each top extractor's
+next value-sending transactions forward. Paste a wallet → profile (first funder,
+balances, DB-linked wallets and cases). Movements are reported as observed facts;
+intent (hack vs legitimate withdrawal) is never asserted — identical shapes occur
+in both. A trace is a process inside a case, not a separate entity: it lands in
+the same unified `cases` table as rug investigations.
 
-Split of trust: **code counts and matches; the model-facing agent only orchestrates
-the tools and the trace.** Every tool call (input, output summary, duration, error)
-is logged in `agent_tool_calls` and shown on the case page. Budgets: ≤15 tool calls
-per run, ≤10 wallets traced, one funding hop, 3 retries per CoinGecko call.
+**Semantic intake** — free text ("the wallet that drained the ZACHXBT pool") is
+resolved against past cases by Gemini embeddings (`gemini-embedding-001`, 768-dim
+truncated + renormalized, cosine search in app code, threshold 0.50 — calibrated
+live), then exact text match, then validated web resolution. Unvalidated ids are
+never grabbed by regex alone.
+
+**Web intelligence** (`api/src/modules/webintel/`) — Firecrawl search + scrape
+gathers reported coverage per case (news, investigator threads; source-tiered
+primary/reporting/social/web, stored raw in `web_evidence`).
+
+Split of trust: **code counts and matches; the model only orchestrates tools and
+narrates.** Budgets: ≤15 tool calls per run, ≤10 wallets traced, one funding hop,
+3 retries per CoinGecko call.
 
 ### Known limitations (stated on the case pages too)
 
-- Funding shows the **immediate** funder, not an ultimate owner — a shared funder is
-  not proof of shared control. Funders that funded ≥15 wallets in our DB, or labelled
-  exchange/shared-service funders, are excluded from `SHARED_FUNDER` (false clusters).
-- Top holders/traders are Beta; holders cap at 40 on Solana (observed: 10 returned on
-  the current key despite `holders=max`), so concentration is a lower bound.
-- Trades are the last 300/24h on lower plans (more with Analyst cursor pagination —
-  verified live: 904 trades ingested for one case), so very active pools may still
-  miss their earliest trades — `EARLY_BUNDLE` evidence shows exactly which trades support it.
-- Entry points above the token's top pool; exit exposure covers constant-product pools only.
-- Top-holders `address` **verified live (Dec 2026)**: owner wallets (System-Program
-  accounts), with pool accounts appearing labelled `LP` — all known pools and
-  `LP`-labelled rows are excluded from concentration.
+- Funding shows the **immediate** funder, not an ultimate owner — a shared funder
+  is not proof of shared control. Funders that funded ≥15 wallets in our DB, or
+  labelled exchange/shared-service funders, are excluded from `SHARED_FUNDER`.
+- Top holders/traders are Beta. On the current CoinGecko key, `holders=max`
+  returned only **10** holders, so concentration is a lower bound.
+- Trades on lower plans return the last 300/24h; Analyst cursor pagination was
+  verified live (904 trades ingested for one case), but very active pools may
+  still miss their earliest trades — `EARLY_BUNDLE` evidence shows exactly which
+  trades support it.
+- Entry points above the token's top pool; exit exposure covers constant-product
+  pools only, otherwise it reports "not modelled" instead of guessing.
+- Top-holders `address` **verified live (Dec 2026)**: owner wallets
+  (System-Program accounts), with pool accounts labelled `LP` — all known pools
+  and `LP`-labelled rows are excluded from concentration, the graph and the
+  holders tab.
 - Funding resolution is weakest on aged/heavy wallets: histories over ~6,000
   signatures report funder *unknown* (never a guessed later transfer), and public
-  RPC rate limits (429) are recorded per wallet and retried next run. A private RPC
-  URL improves coverage; fresh watcher pools are the easy case.
+  RPC rate limits (429) are recorded per wallet and retried next run. A private
+  RPC URL improves coverage; fresh watcher pools are the easy case.
+- The chat panel in this build is UI only — no chat endpoint is wired yet.
+  Actors/Watcher/Saved sidebar entries are shells; Overview, Cases and the case
+  detail page are the implemented views.
+
+## The app
+
+- **Overview** — universal input (paste a mint, wallet, signature, or type a
+  description in words), recent cases, and live counts.
+- **Cases** — unified feed of rug / theft / actor cases with search and score/
+  status filters.
+- **Case detail** — token strip, live candlestick chart, then tabs:
+  **Findings** (one card per signal: what we saw / what it suggests / plain-words
+  explanation / evidence), **Holders** (ownership bar + table with funder column),
+  **Traders** (PnL table + profit-concentration summary), **Graph** (vertical
+  funding tree: shared funder on top, its wallets hanging below), **Actors**
+  (wallets grouped as funding sources / holders / traders), **Exit** (what a sale
+  of each size would actually return), **Trades**, and **Trace** (live agent
+  tool-call log over SSE). Wallets appear as generated codenames + avatars with
+  explanation tooltips and explorer links — raw addresses are never the primary
+  label.
+
+Every screen showing CoinGecko-derived values carries **“Data by Coingecko API”**.
 
 ## Stack
 
@@ -94,27 +146,30 @@ Monorepo (npm workspaces):
 | App | What |
 |---|---|
 | `api` | Express + TypeScript API, watcher, agent runtime, Drizzle/PostgreSQL |
-| `frontend` | Vite 7 + React 19, Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (`radix-nova`, `@/components/ui`) — React Flow wallet graph, custom SVG timeline |
+| `frontend` | Vite 7 + React 19, Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (`radix-nova`, `@/components/ui`), Zustand store, lightweight-charts candlestick chart, custom vertical funding-tree graph |
 
 Layout mirrors the Runmesh TS apps: `api/src/main.ts` (entry/shutdown) +
 `app.ts` + `routes.ts`, shared `api/src/core/{config,log,db,http}`, and domain
-modules under `api/src/modules/<name>/{index,routes,service,repository,types}.ts`
-(`cases`, `agent`, `providers`, `watcher`, `system`). Frontend lives in
-`frontend/src/{App.tsx, components/, lib/}`. Standalone scripts in `api/scripts/`.
+modules under `api/src/modules/<name>/` (`cases`, `agent`, `providers`,
+`watcher`, `tracer`, `actors`, `webintel`, `embeddings`, `system`). Frontend
+lives in `frontend/src/{App.tsx, components/, lib/}`. Standalone scripts in
+`api/scripts/`.
 
-PostgreSQL (Docker, port **5434** on this machine — 5432/5433 are taken by other
-projects here) is the only store; the wallet graph is a query grouped by `funded_by`.
-Raw CoinGecko/RPC responses are stored beside every normalized record.
+PostgreSQL (Docker; **5434** on the dev machine — 5432/5433 taken by other
+projects there) is the only store; the wallet graph is a query grouped by
+`funded_by`. Raw CoinGecko/RPC responses are stored beside every normalized record.
 
 Data model: `tokens`, `pool_snapshots`, `trades`, `wallets`, `wallet_activity`,
-`cases`, `findings`, `evidence`, `agent_tool_calls` — see `api/src/core/db/schema.ts`.
-Add-ons vs the draft schema: `tokens.name`, pool composition columns on
-`pool_snapshots` (for exit exposure), `findings.inference`.
+`cases`, `findings`, `evidence`, `web_evidence`, `actor_identities`,
+`agent_tool_calls` — see `api/src/core/db/schema.ts` (migrations in `api/drizzle/`).
+The `cases` table is unified: `subjectType` (token | transaction | wallet),
+`kind` (rug | theft | actor), status, score/severity, stored snapshot payload,
+embedding, and per-tab AI explanations.
 
 ## Run it
 
 ```bash
-cp .env.example .env        # then paste your CoinGecko Pro/Analyst key into .env
+cp .env.example .env        # then fill in keys (see below)
 npm install                  # root workspaces (or per-app --prefix)
 docker compose up -d postgres
 npm --prefix api run db:migrate
@@ -128,50 +183,50 @@ Hosted path (backend container; Postgres + API, migrations auto-run on boot):
 docker compose up -d --build   # postgres on :5434, api on :3001 (keys from root .env)
 ```
 
-Unattended watcher (start Sunday, leave running so real cases accumulate):
+Unattended watcher:
 
 ```bash
 npm --prefix api run watcher   # one cycle every WATCH_INTERVAL_MS (default 5 min)
 # or: ENABLE_WATCHER=1 npm --prefix api run dev
 ```
 
-Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_*`).
+Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_*`):
+
+| Key | Required | What |
+|---|---|---|
+| `COINGECKO_API_KEY` | **Yes** | CoinGecko API (Pro/Analyst unlocks traders + pagination) |
+| `MODEL_API_KEY` or `AI_API_KEY` | No | AI explanations/agent loop; unset = fully deterministic |
+| `AI_AGENT_LOOP=1` | No | Enable the model-driven tool loop instead of the fixed pipeline |
+| `GEMINI_API_KEY` | No | Embeddings for semantic intake; unset = text/web resolution only |
+| `FIRECRAWL_API_KEY` | No | Web evidence + actor identity reporting |
+| `SOLANA_RPC_URL` | No | Defaults to public mainnet-beta; a private/Helius RPC improves funding traces |
 
 ## API
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/cases?status=&minScore=` | Feed, newest first |
-| `GET /api/cases/:id` | Case: token, findings+evidence, wallet graph, timeline, exit exposure |
+| `GET /api/cases/:id` | Case: token, findings+evidence, wallet graph, timeline, exit exposure, holders/traders, snapshots |
+| `GET /api/cases/:id/actors` | Actors identified for a case |
 | `GET /api/cases/:id/trace` | Agent tool-call log for a case |
-| `POST /api/cases` `{mint}` | Open + investigate a case on demand |
+| `GET /api/cases/:id/stream` | SSE live investigation events |
+| `POST /api/cases` `{mint}` / `{subjectType,subjectId}` / `{subjectId}` / `{text}` | Open + investigate (async, `202`); auto-detects token/wallet/transaction; free text resolves semantically |
 | `GET /api/exit?mint=` | Exit exposure for any mint |
-| `POST /api/watcher/run` | Run one watcher cycle now (demo) |
-| `POST /api/trace/transaction` `{signature}` | Zach mode: reconstruct flow + forward hops, saved as a Theft case |
-| `POST /api/cases` `{subjectType, subjectId}` | Unified case creation: token (rug) / transaction (theft) / wallet (actor) |
-| `POST /api/trace/wallet` `{address}` | Zach mode: wallet profile + DB links, saved |
-| `GET /api/traces`, `GET /api/trace/:id` | Saved Zach-mode traces |
+| `POST /api/watcher/run` | Run one watcher cycle now |
+| `POST /api/trace/transaction` `{signature}` | Zach mode: reconstruct flow + forward hops, saved as a theft case |
+| `POST /api/trace/wallet` `{address}` | Zach mode: wallet profile + DB links, saved as an actor case |
+| `GET /api/traces`, `GET /api/trace/:id` | Saved Zach-mode traces (backed by cases) |
 | `GET /api/health` | DB + key presence |
-
-Every screen showing CoinGecko-derived values carries **“Data by Coingecko API”**.
 
 ## Verify
 
 ```bash
 npm --prefix api run typecheck
 npm --prefix frontend run typecheck && npm --prefix frontend run build
-npx --prefix api tsx api/scripts/smoke-signals.ts   # synthetic rug: all 8 signals, score 100, every hit evidenced
+npx --prefix api tsx api/scripts/smoke-signals.ts   # 2 synthetic scenarios: every hit carries evidence, score 100
+npm --prefix api run db:migrate                      # applies api/drizzle migrations
 ```
 
-## Build plan vs status
-
-- **Fri 11 Dec** — scaffold, Postgres+Drizzle migrated, CoinGecko client (cache + raw
-  storage + retries), watcher → `tokens`/`pool_snapshots`. ✅ (pending live key to run first real cycle)
-- **Sat 12 Dec** — trades/holders/traders ingest, early buyers, RPC funding cache,
-  signals+evidence ✅ built; calibrate thresholds on 5–10 known rugged/healthy tokens; test top-holders address question.
-- **Sun 13 Dec** — agent loop, budgets, trace ✅ built; **start watcher and leave running.**
-- **Mon 14 Dec** — graph ✅, timeline ✅, exit panel ✅ built; calibrate, pick demo case.
-- **Tue 15 Dec** — 90s demo video, README (this), deploy, submit on Superteam Earn by evening Lagos.
-
-Cut order if time runs short: exit panel → graph polish → holder chart.
-Never cut: watcher, findings-with-evidence, visible agent trace.
+Live calibration on real tokens (scores, false-positive controls, signal-by-signal)
+is documented in [docs/rug-case-studies.md](docs/rug-case-studies.md) §12;
+Zach-mode forward tracing is documented in [docs/zach-mode.md](docs/zach-mode.md).
