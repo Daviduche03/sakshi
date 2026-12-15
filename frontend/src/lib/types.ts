@@ -316,3 +316,12 @@ export type TraderRow = {
   displayName?: string | null;
   explanation?: string | null;
 };
+
+/** Paginated cross-case actor index response (GET /api/actors). */
+export interface ActorsResponse {
+  actors: ActorEntry[];
+  total: number;
+  limit: number;
+  offset: number;
+  totals: { wallets: number; reported: number; cases: number };
+}

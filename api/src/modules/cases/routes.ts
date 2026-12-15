@@ -14,7 +14,7 @@ import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
 import { actorIdentities, cases as casesTable, savedCases, tokens } from '../../core/db/schema.js';
-import { and, desc, eq, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
 import { listActors } from '../actors/index.js';
 import { findCaseById } from './repository.js';
@@ -61,34 +61,68 @@ casesRouter.get('/cases/:id/trace', async (req, res) => {
   }
 });
 
-casesRouter.get('/actors', async (_req, res) => {
+casesRouter.get('/actors', async (req, res) => {
   try {
-    const rows = await db
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit ?? 10) || 10));
+    const offset = Math.max(0, Number(req.query.offset ?? 0) || 0);
+    // Paginate by wallet (a wallet's rows never split across pages):
+    // distinct wallets ordered reported-first, then most recently active.
+    const walletRows = await db
       .select({
         wallet: actorIdentities.wallet,
-        displayName: actorIdentities.displayName,
-        labelKind: actorIdentities.labelKind,
-        confidence: actorIdentities.confidence,
-        explanation: actorIdentities.explanation,
-        note: actorIdentities.note,
-        caseId: actorIdentities.caseId,
-        caseHeadline: casesTable.headline,
-        subjectType: casesTable.subjectType,
-        tokenSymbol: tokens.symbol,
+        hasReported: sql<number>`max(case when ${actorIdentities.labelKind} = 'reported' then 1 else 0 end)`,
+        lastAt: sql<number>`max(${actorIdentities.createdAt})`,
       })
       .from(actorIdentities)
-      .innerJoin(casesTable, eq(actorIdentities.caseId, casesTable.id))
-      .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
+      .groupBy(actorIdentities.wallet)
       .orderBy(
-        sql`case when ${actorIdentities.labelKind} = 'reported' then 0 else 1 end`,
-        desc(actorIdentities.createdAt),
+        sql`max(case when ${actorIdentities.labelKind} = 'reported' then 1 else 0 end) desc`,
+        sql`max(${actorIdentities.createdAt}) desc`,
       )
-      .limit(1000);
+      .limit(limit)
+      .offset(offset);
+    const [tot] = await db.select({
+      wallets: sql<number>`count(distinct ${actorIdentities.wallet})`,
+      reported: sql<number>`count(distinct case when ${actorIdentities.labelKind} = 'reported' and ${actorIdentities.displayName} is not null then ${actorIdentities.wallet} end)`,
+      cases: sql<number>`count(distinct ${actorIdentities.caseId})`,
+    }).from(actorIdentities);
+    const wallets = walletRows.map((w) => w.wallet);
+    const rows = wallets.length
+      ? await db
+          .select({
+            wallet: actorIdentities.wallet,
+            displayName: actorIdentities.displayName,
+            labelKind: actorIdentities.labelKind,
+            confidence: actorIdentities.confidence,
+            explanation: actorIdentities.explanation,
+            note: actorIdentities.note,
+            caseId: actorIdentities.caseId,
+            caseHeadline: casesTable.headline,
+            subjectType: casesTable.subjectType,
+            tokenSymbol: tokens.symbol,
+          })
+          .from(actorIdentities)
+          .innerJoin(casesTable, eq(actorIdentities.caseId, casesTable.id))
+          .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
+          .where(inArray(actorIdentities.wallet, wallets))
+          .orderBy(
+            sql`case when ${actorIdentities.labelKind} = 'reported' then 0 else 1 end`,
+            desc(actorIdentities.createdAt),
+          )
+      : [];
     res.json({
       actors: rows.map((r) => ({
         ...r,
         tokenSymbol: r.subjectType === 'token' ? r.tokenSymbol : null,
       })),
+      total: tot?.wallets ?? 0,
+      limit,
+      offset,
+      totals: {
+        wallets: tot?.wallets ?? 0,
+        reported: tot?.reported ?? 0,
+        cases: tot?.cases ?? 0,
+      },
     });
   } catch (e) {
     fail(res, e);

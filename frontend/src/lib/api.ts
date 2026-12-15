@@ -1,6 +1,6 @@
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
-import type { FeedCase, Evidence, Finding, GraphNode, GraphData, Candle, ExitData, CaseDetail, ToolCall, ClassifiedAccount, TxTraceReport, WalletProfileReport, TraceRunSummary, ActorEntry, WatcherRunResult, HealthStatus } from './types';
-export type { FeedCase, Evidence, Finding, GraphNode, GraphData, Candle, ExitData, CaseDetail, ToolCall, ClassifiedAccount, TxTraceReport, WalletProfileReport, TraceRunSummary, ActorEntry, WatcherRunResult, HealthStatus } from './types';
+import type { FeedCase, Evidence, Finding, GraphNode, GraphData, Candle, ExitData, CaseDetail, ToolCall, ClassifiedAccount, TxTraceReport, WalletProfileReport, TraceRunSummary, ActorEntry, WatcherRunResult, HealthStatus, ActorsResponse } from './types';
+export type { FeedCase, Evidence, Finding, GraphNode, GraphData, Candle, ExitData, CaseDetail, ToolCall, ClassifiedAccount, TxTraceReport, WalletProfileReport, TraceRunSummary, ActorEntry, WatcherRunResult, HealthStatus, ActorsResponse } from './types';
 
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
@@ -31,7 +31,8 @@ export const api = {
   health: () => req<{ ok: boolean; db: boolean; coingeckoKey: boolean }>('/api/health'),
 };
 
-export const getActors = () => req<{ actors: ActorEntry[] }>('/api/actors');
+export const getActors = (limit = 10, offset = 0) =>
+  req<ActorsResponse>(`/api/actors?limit=${limit}&offset=${offset}`);
 
 export const runWatcherCycle = () => req<WatcherRunResult>('/api/watcher/run', { method: 'POST', body: '{}' });
 

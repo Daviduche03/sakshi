@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { getActors, short, type ActorEntry } from '@/lib/api';
 import WalletAvatar from './WalletAvatar';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+
+const PAGE_SIZE = 10;
 
 interface WalletGroup {
   wallet: string;
@@ -12,14 +16,24 @@ interface WalletGroup {
 export default function ActorsPage() {
   const [actors, setActors] = useState<ActorEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [totals, setTotals] = useState<{ wallets: number; reported: number; cases: number } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getActors()
-      .then((r) => { if (!cancelled) setActors(r.actors); })
+    setActors(null);
+    setError(null);
+    getActors(PAGE_SIZE, page * PAGE_SIZE)
+      .then((r) => {
+        if (cancelled) return;
+        setActors(r.actors);
+        setTotal(r.total);
+        setTotals(r.totals);
+      })
       .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)); });
     return () => { cancelled = true; };
-  }, []);
+  }, [page]);
 
   const groups = useMemo<WalletGroup[]>(() => {
     const byWallet = new Map<string, WalletGroup>();
@@ -31,8 +45,9 @@ export default function ActorsPage() {
     return [...byWallet.values()];
   }, [actors]);
 
-  const reportedCount = (actors ?? []).filter((a) => a.labelKind === 'reported' && a.displayName).length;
-  const casesCovered = new Set((actors ?? []).map((a) => a.caseId)).size;
+  const reportedCount = totals?.reported ?? 0;
+  const casesCovered = totals?.cases ?? 0;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-10">
@@ -42,9 +57,9 @@ export default function ActorsPage() {
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl bg-sidebar px-4 py-3">
-        <SummaryStat value={actors === null ? '—' : String(groups.length)} label={groups.length === 1 ? 'wallet' : 'wallets'} />
-        <SummaryStat value={actors === null ? '—' : String(reportedCount)} label={reportedCount === 1 ? 'reported identity' : 'reported identities'} />
-        <SummaryStat value={actors === null ? '—' : String(casesCovered)} label={casesCovered === 1 ? 'case covered' : 'cases covered'} />
+        <SummaryStat value={totals === null ? '—' : String(total)} label={total === 1 ? 'wallet' : 'wallets'} />
+        <SummaryStat value={totals === null ? '—' : String(reportedCount)} label={reportedCount === 1 ? 'reported identity' : 'reported identities'} />
+        <SummaryStat value={totals === null ? '—' : String(casesCovered)} label={casesCovered === 1 ? 'case covered' : 'cases covered'} />
       </div>
 
       {error && (
@@ -123,6 +138,30 @@ export default function ActorsPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {total > PAGE_SIZE && (
+        <div className="mt-4 flex items-center justify-between">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={page === 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            <ChevronLeftIcon className="size-4" /> Previous
+          </Button>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            Page {page + 1} of {pageCount} · {total} wallets
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={page >= pageCount - 1}
+            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+          >
+            Next <ChevronRightIcon className="size-4" />
+          </Button>
         </div>
       )}
     </div>
