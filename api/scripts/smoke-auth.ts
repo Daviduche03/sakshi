@@ -4,11 +4,9 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * Service-level auth smoke test against the dev Postgres database
- * (DATABASE_URL; docker compose postgres on :5434, or Neon). Registration
- * is force-opened for the bootstrap step only via ALLOW_REGISTRATION,
- * using a unique smoke username per run; the smoke user is deleted after.
+ * (DATABASE_URL; docker compose postgres on :5434, or Neon), using unique
+ * smoke usernames per run; smoke users are deleted after.
  */
-process.env.ALLOW_REGISTRATION = '1';
 
 const { eq } = await import('drizzle-orm');
 const { migrate } = await import('drizzle-orm/node-postgres/migrator');
@@ -67,15 +65,11 @@ try {
     'raw session token is not stored in any column',
   );
 
-  // 4. Second registration is closed without ALLOW_REGISTRATION=1.
-  delete process.env.ALLOW_REGISTRATION;
-  const closed = await expectAuthError(
-    () => auth.registerUser(`second_${SMOKE_SUFFIX}`, 'another-good-passphrase-7', IP),
-    'second register while closed',
-  );
-  assert(closed.status === 403 && closed.message === 'Registration is closed', 'second register rejected 403 Registration is closed');
-  process.env.ALLOW_REGISTRATION = '1';
-
+  // 4. Registration is open: a second account can be created at any time
+  // (judges/operators self-serve; rate limiting still applies).
+  const second = await auth.registerUser(`second_${SMOKE_SUFFIX}`, 'another-good-passphrase-7', IP);
+  assert(second.user.username === `second_${SMOKE_SUFFIX}`, 'second register succeeds while other users exist');
+  
   // 5. Correct login (case-insensitive username) issues a fresh valid session.
   const login = await auth.loginUser(SMOKE_USER_RAW.toUpperCase(), PASSWORD, IP);
   assert(login.user.id === reg.user.id, 'login returns the same user');
@@ -134,6 +128,8 @@ try {
   try {
     const rows = await db.select().from(users).where(eq(users.username, SMOKE_USER));
     for (const u of rows) await db.delete(users).where(eq(users.id, u.id));
+    const second = await db.select().from(users).where(eq(users.username, `second_${SMOKE_SUFFIX}`));
+    for (const u of second) await db.delete(users).where(eq(users.id, u.id));
   } catch {}
   await pool.end();
 }

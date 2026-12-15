@@ -126,9 +126,7 @@ const port = (server.address() as any).port;
 const base = `http://127.0.0.1:${port}`;
 console.log('test server:', base, '| case:', row.id);
 
-// Auth guard protects /api/chat — bootstrap a smoke session (registration
-// is env-gated per call, so flipping it here is safe for this throwaway run).
-process.env.ALLOW_REGISTRATION = '1';
+// Auth guard protects /api/chat — bootstrap a smoke session.
 async function smokeCookie(): Promise<string> {
   const creds = { username: 'smokechat', password: 'smoke-chat-pass-1' };
   const headers = { 'content-type': 'application/json', origin: base };

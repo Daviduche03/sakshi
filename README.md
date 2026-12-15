@@ -228,8 +228,7 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 | `AI_AGENT_LOOP=1` | No | Enable the model-driven tool loop instead of the fixed pipeline |
 | `GEMINI_API_KEY` | No | Embeddings for semantic intake; unset = text/web resolution only |
 | `FIRECRAWL_API_KEY` | No | Web evidence + actor identity reporting |
-| `SOLANA_RPC_URL` | No | Defaults to public mainnet-beta; a private/Helius RPC improves funding traces |
-| `ALLOW_REGISTRATION` | No | Optional; enables registration after the first account exists |
+| `SOLANA_RPC_URL` | No | Defaults to public mainnet-beta; a private/Helius RPC improves funding traces | Optional; enables registration after the first account exists |
 
 ### Authentication
 
@@ -237,9 +236,8 @@ Protected operator access only (single- or multi-operator password auth) —
 finding content is unchanged. Passwords are hashed with scrypt (`node:crypto`,
 per-user salt). Sessions are opaque tokens in HttpOnly, SameSite=Lax cookies;
 only SHA-256 hashes of the tokens are stored, with a 7-day expiry. Login is
-rate-limited (10 failed attempts in 15 minutes → `429`). Create the first
-account from the login screen's create-account mode; set
-`ALLOW_REGISTRATION=1` only if you want open registration later.
+rate-limited (10 failed attempts in 15 minutes → `429`). Registration is open —
+anyone (judges included) can create an account from the login screen.
 
 ## API
 
@@ -258,7 +256,7 @@ account from the login screen's create-account mode; set
 | `POST /api/trace/transaction` `{signature}` | Reconstruct flow + forward hops, saved as a theft case |
 | `POST /api/trace/wallet` `{address}` | Wallet profile + DB links, saved as an actor case |
 | `GET /api/traces`, `GET /api/trace/:id` | Saved traces (backed by cases) |
-| `POST /api/auth/register` | Create account (bootstrap-only: open when no users exist or `ALLOW_REGISTRATION=1`) |
+| `POST /api/auth/register` | Create account (open registration; rate-limited) |
 | `POST /api/auth/login` | Log in (sets the session cookie) |
 | `POST /api/auth/logout` | Log out (destroys the session) |
 | `GET /api/auth/me` | Current user (`401` without a session) |

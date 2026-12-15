@@ -238,12 +238,6 @@ function toPublicUser(row: Pick<UserRow, 'id' | 'username' | 'createdAt'>): Publ
   return { id: row.id, username: row.username, createdAt: createdAt.toISOString() };
 }
 
-export async function isRegistrationAllowed(): Promise<boolean> {
-  if (process.env.ALLOW_REGISTRATION === '1') return true;
-  const existing = await db.select({ id: users.id }).from(users).limit(1);
-  return existing.length === 0;
-}
-
 function isUniqueViolation(e: unknown): boolean {
   return e instanceof Error && /unique constraint failed/i.test(e.message);
 }
@@ -258,9 +252,6 @@ export async function registerUser(
   const key = rateLimitKey(ip, username);
   assertNotRateLimited(key);
   try {
-    if (!(await isRegistrationAllowed())) {
-      throw new AuthError(403, 'Registration is closed');
-    }
     if (!isValidUsername(username)) {
       throw new AuthError(
         400,
