@@ -174,10 +174,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser
-          user={{ name: 'sakshi Operator', email: 'operator@sakshi', avatar: '' }}
-          onNavigate={handleNavUserNavigate}
-        />
+        <NavUser onNavigate={handleNavUserNavigate} />
       </SidebarFooter>
     </Sidebar>
   );
