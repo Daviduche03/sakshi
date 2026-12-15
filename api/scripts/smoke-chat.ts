@@ -328,5 +328,12 @@ if ((badBody.headers.get('content-type') ?? '').includes('text/event-stream')) {
 console.log('PASS error contract: 404 unknown case / 400 bad body as pre-stream JSON');
 
 server.close();
+// Clean up the bootstrap smoke user so local registration stays open
+// for the real operator (otherwise the DB is left with a junk account).
+try {
+  const { users } = await import('../src/core/db/schema.js');
+  const { eq } = await import('drizzle-orm');
+  await db.delete(users).where(eq(users.username, 'smokechat'));
+} catch {}
 console.log('PASS chat smoke: streaming model path + no-key fallback OK (stubbed endpoint)');
 process.exit(0);
