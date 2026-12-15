@@ -1,3 +1,5 @@
+import type { TokenChartCandle, TokenChartWidgetData } from '@/lib/types';
+
 import { useEffect, useMemo, useRef } from 'react';
 import {
   ColorType,
@@ -9,20 +11,7 @@ import {
 import { fmtUsd } from '@/lib/api';
 import type { ChatAction } from '@/lib/chat';
 
-export interface TokenChartCandle {
-  t: number;
-  o: number;
-  h: number;
-  l: number;
-  c: number;
-  v?: number;
-}
 
-export interface TokenChartWidgetData {
-  symbol?: string | null;
-  priceUsd?: number | null;
-  candles?: TokenChartCandle[] | null;
-}
 
 const HEIGHT = 150;
 

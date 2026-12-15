@@ -1,18 +1,8 @@
+import type { CaseWidgetData } from '@/lib/types';
+
 import { short } from '@/lib/api';
 import type { ChatAction } from '@/lib/chat';
 
-export interface CaseWidgetData {
-  caseId: string;
-  symbol?: string | null;
-  subjectId?: string | null;
-  subjectType?: string | null;
-  kind?: string | null;
-  status?: string | null;
-  score?: number | null;
-  severityLabel?: string | null;
-  headline?: string | null;
-  summary?: string | null;
-}
 
 function numOrNull(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;

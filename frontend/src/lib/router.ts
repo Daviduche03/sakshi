@@ -1,10 +1,7 @@
+import type { RouteState } from './types';
+export type { RouteState } from './types';
 import { createElement, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 
-export interface RouteState {
-  path: string;
-  params: Record<string, string>;
-  query: URLSearchParams;
-}
 
 function normalizePath(pathname: string): string {
   if (!pathname) return '/';

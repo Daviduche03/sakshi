@@ -1,3 +1,6 @@
+import type { AuthResult } from './types.js';
+export type { AuthResult } from './types.js';
+
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
@@ -245,11 +248,6 @@ function isUniqueViolation(e: unknown): boolean {
   return e instanceof Error && /unique constraint failed/i.test(e.message);
 }
 
-export interface AuthResult {
-  user: PublicUser;
-  /** Raw session token. Callers put it in the httpOnly cookie and never persist/return it in JSON. */
-  token: string;
-}
 
 export async function registerUser(
   usernameInput: unknown,

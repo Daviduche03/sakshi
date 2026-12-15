@@ -1,58 +1,19 @@
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
+import type { ChatWidgetType, ChatWidget, ChatAction, ChatReasoningStep, ChatMessage, ChatResponse, ChatStreamHandlers } from './types';
+export type { ChatWidgetType, ChatWidget, ChatAction, ChatReasoningStep, ChatMessage, ChatResponse, ChatStreamHandlers } from './types';
 
-export type ChatWidgetType =
-  | 'case'
-  | 'token-chart'
-  | 'price-changes'
-  | 'actor'
-  | 'findings'
-  | 'holders'
-  | 'exit';
+
 
 /**
  * A widget returned by the chat backend. `data` carries the payload the
  * widget component renders; unknown fields are tolerated so flat payloads
  * from the backend can be passed through as `data` by the panel.
  */
-export interface ChatWidget {
-  type: ChatWidgetType;
-  data?: any;
-  [key: string]: any;
-}
 
-export type ChatAction =
-  | { type: 'openCase'; caseId: string; tab?: string }
-  | { type: 'switchTab'; tab: string }
-  | { type: 'navigate'; path: string };
 
-export interface ChatReasoningStep {
-  tool: string;
-  summary: string;
-}
 
-export interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
-  reasoning?: ChatReasoningStep[];
-  widgets?: ChatWidget[];
-  actions?: ChatAction[];
-  /** Raw mid-stream error message; the panel renders it as a muted note. */
-  errorNote?: string;
-}
 
-export interface ChatResponse {
-  reply: string;
-  reasoning: ChatReasoningStep[];
-  widgets: ChatWidget[];
-  actions: ChatAction[];
-}
 
-export interface ChatStreamHandlers {
-  onReasoning?: (step: ChatReasoningStep) => void;
-  onDelta?: (text: string) => void;
-  onWidgets?: (widgets: ChatWidget[]) => void;
-  onActions?: (actions: ChatAction[]) => void;
-}
 
 /**
  * Thrown when the backend sends an SSE `error` event mid-stream. Carries the

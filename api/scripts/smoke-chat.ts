@@ -127,10 +127,24 @@ const port = (server.address() as any).port;
 const base = `http://127.0.0.1:${port}`;
 console.log('test server:', base, '| case:', row.id);
 
+// Auth guard protects /api/chat — bootstrap a smoke session (registration
+// is env-gated per call, so flipping it here is safe for this throwaway run).
+process.env.ALLOW_REGISTRATION = '1';
+async function smokeCookie(): Promise<string> {
+  const creds = { username: 'smokechat', password: 'smoke-chat-pass-1' };
+  const headers = { 'content-type': 'application/json', origin: base };
+  const reg = await realFetch(`${base}/api/auth/register`, { method: 'POST', headers, body: JSON.stringify(creds) });
+  if (reg.status === 201) return (reg.headers.get('set-cookie') ?? '').split(';')[0];
+  const login = await realFetch(`${base}/api/auth/login`, { method: 'POST', headers, body: JSON.stringify(creds) });
+  if (login.status !== 200) fail(`smoke auth bootstrap failed: register ${reg.status}, login ${login.status}`);
+  return (login.headers.get('set-cookie') ?? '').split(';')[0];
+}
+const authCookie = await smokeCookie();
+
 async function postChat(body: unknown) {
   const res = await realFetch(`${base}/api/chat`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'text/event-stream' },
+    headers: { 'content-type': 'application/json', accept: 'text/event-stream', cookie: authCookie },
     body: JSON.stringify(body),
   });
   return { status: res.status, headers: res.headers, text: await res.text() };

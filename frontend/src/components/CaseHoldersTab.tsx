@@ -1,16 +1,9 @@
 import type { GraphData } from '@/lib/api';
+import type { HolderRow } from '@/lib/types';
 import { fmtUsd } from '@/lib/api';
 import { walletCodename } from '@/lib/walletName';
 import WalletChip from './WalletChip';
 
-type HolderRow = {
-  wallet: string;
-  pctSupply: number | null;
-  valueUsd: number | null;
-  label: string | null;
-  displayName?: string | null;
-  explanation?: string | null;
-};
 
 const PALETTE = ['#38bdf8', '#fbbf24', '#34d399', '#a78bfa', '#fb7185', '#22d3ee', '#f472b6', '#94a3b8'];
 

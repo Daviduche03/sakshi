@@ -1,3 +1,6 @@
+import type { FindingForAi, CaseSummaryAi, TraceNarrativeAi, ToolCallRequest, ActorAssignment, EntityExplanation, CaseExplanations } from './types.js';
+export type { FindingForAi, CaseSummaryAi, TraceNarrativeAi, ToolCallRequest, ActorAssignment, EntityExplanation, CaseExplanations } from './types.js';
+
 import { config, hasAiKey } from '../../core/config.js';
 
 /**
@@ -12,26 +15,8 @@ import { config, hasAiKey } from '../../core/config.js';
  * a wallet link, or a number that is not in its input.
  */
 
-export interface FindingForAi {
-  id: string;
-  code: string;
-  kind: 'observed' | 'inferred';
-  message: string;
-  evidenceRefs: { type: string; ref: string }[];
-}
 
-export interface CaseSummaryAi {
-  headline: string;
-  summary: string;
-  findingOrder: string[];
-  uncertainties: string[];
-}
 
-export interface TraceNarrativeAi {
-  title: string;
-  narrative: string;
-  keyQuestions: string[];
-}
 
 async function postChatMessage(bodyBase: Record<string, unknown>): Promise<any> {
   if (!hasAiKey()) {
@@ -83,11 +68,6 @@ export async function chatJson<T>(system: string, user: unknown): Promise<T> {
   return parseJsonLoose<T>(msg.content ?? '');
 }
 
-export interface ToolCallRequest {
-  id: string;
-  name: string;
-  args: Record<string, unknown>;
-}
 
 export async function chatWithTools(
   messages: unknown[],
@@ -183,12 +163,6 @@ Rules:
 - Names are reported aliases/handles as published; do not add accusations beyond what the source states.
 Respond with ONLY a JSON object: {"actors": [{"ref": string, "displayName": string|null, "confidence": "high"|"medium"|"low", "sourceUrls": string[], "note": string}]}.`;
 
-export interface ActorAssignment {
-  displayName: string;
-  confidence: 'high' | 'medium' | 'low';
-  sourceUrls: string[];
-  note: string | null;
-}
 
 export async function identifyActorsAi(input: {
   clusters: { ref: string; kind: string; wallets: string[]; statsLabel: string }[];
@@ -225,11 +199,6 @@ Rules:
 - Never accuse a person; describe wallets and transactions.
 Output ONLY JSON: {"explanations":[{"wallet":string,"identityName":string|null,"explanation":string,"sourceUrls":string[]}]}`;
 
-export interface EntityExplanation {
-  identityName: string | null;
-  explanation: string;
-  sourceUrls: string[];
-}
 
 export async function explainEntitiesAi(input: {
   entities: { wallet: string; kind: string; facts: Record<string, unknown>; mentions: { url: string; title: string | null; tier: string; excerpt: string }[] }[];
@@ -263,15 +232,6 @@ Write these sections (omit a section if its digest data is empty by returning nu
 Rules: ONLY numbers/facts in the digest. Never invent people, dates, amounts, or identities. Identity names only as attributed reporting from webEvidence. Never accuse a person; describe wallets and transactions. Each section max 600 chars, verdict max 900.
 Respond ONLY JSON: {"verdict":string|null,"findings":[{"code":string,"explanation":string}],"holders":string|null,"traders":string|null,"graph":string|null,"exit":string|null,"trades":string|null}`;
 
-export interface CaseExplanations {
-  verdict: string | null;
-  findings: { code: string; explanation: string }[];
-  holders: string | null;
-  traders: string | null;
-  graph: string | null;
-  exit: string | null;
-  trades: string | null;
-}
 
 export async function explainCaseAi(digest: unknown): Promise<CaseExplanations> {
   const raw = await chatJson<any>(EXPLAIN_CASE_SYSTEM, digest);

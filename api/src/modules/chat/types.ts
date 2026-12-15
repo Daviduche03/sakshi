@@ -162,3 +162,10 @@ export type ChatStreamEvent =
   | { event: 'error'; data: { error: string } };
 
 export type ChatStreamEmit = (evt: ChatStreamEvent) => void | Promise<void>;
+
+// ── Service internals (formerly service.ts) ────────────────────────────────
+
+export interface PreparedChat {
+  caseId: string | null;
+  messages: ChatMessage[];
+}

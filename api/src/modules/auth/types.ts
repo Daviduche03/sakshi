@@ -33,3 +33,11 @@ export interface LoginRequestBody {
   username?: unknown;
   password?: unknown;
 }
+
+// ── Service result (formerly service.ts) ───────────────────────────────────
+
+export interface AuthResult {
+  user: PublicUser;
+  /** Raw session token. Callers put it in the httpOnly cookie and never persist/return it in JSON. */
+  token: string;
+}

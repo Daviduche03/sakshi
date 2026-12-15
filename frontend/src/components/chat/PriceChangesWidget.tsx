@@ -1,12 +1,7 @@
+import type { PriceChangesWidgetData } from '@/lib/types';
+
 import type { ChatAction } from '@/lib/chat';
 
-export interface PriceChangesWidgetData {
-  symbol?: string | null;
-  m5?: number | null;
-  h1?: number | null;
-  h6?: number | null;
-  h24?: number | null;
-}
 
 function numOrNull(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;

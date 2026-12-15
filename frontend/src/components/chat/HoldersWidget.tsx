@@ -1,18 +1,10 @@
+import type { HoldersWidgetData } from '@/lib/types';
+
 import WalletAvatar from '@/components/WalletAvatar';
 import { walletCodename } from '@/lib/walletName';
 import { fmtUsd } from '@/lib/api';
 import type { ChatAction } from '@/lib/chat';
 
-export interface HoldersWidgetData {
-  symbol: string | null;
-  items: {
-    wallet: string;
-    pctSupply: number | null;
-    valueUsd: number | null;
-    displayName: string | null;
-    explanation: string | null;
-  }[];
-}
 
 export default function HoldersWidget({ data }: { data: HoldersWidgetData; onAction?: (a: ChatAction) => void }) {
   const items = data.items ?? [];

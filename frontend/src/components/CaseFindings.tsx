@@ -1,20 +1,8 @@
 import type { ReactNode } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { short } from '@/lib/api';
+import type { ActorRow, Finding } from '@/lib/types';
 
-type Evidence = { id: string; type: string; ref: string; url: string | null };
-type Finding = {
-  id: string;
-  code: string;
-  kind: string;
-  severity: string;
-  confidence: string;
-  message: string;
-  inference: string | null;
-  createdAt: string;
-  evidence: Evidence[];
-};
-type Actor = { wallet: string; explanation?: string | null };
 
 const TITLES: Record<string, string> = {
   SHARED_FUNDER: 'Shared funder',
@@ -48,7 +36,7 @@ export default function CaseFindings({
 }: {
   findings: Finding[];
   explanations?: any;
-  actors: Actor[];
+  actors: ActorRow[];
   sanitize: (text?: string | null) => string;
   investigating?: boolean;
 }) {

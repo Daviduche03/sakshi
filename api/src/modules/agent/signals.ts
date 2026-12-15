@@ -1,3 +1,6 @@
+import type { EvidenceRef, SignalHit, SignalInput } from './types.js';
+export type { EvidenceRef, SignalHit, SignalInput } from './types.js';
+
 import { isLikelySharedService } from '../providers/funding.js';
 
 /**
@@ -23,40 +26,8 @@ export const SIGNAL_WEIGHTS: Record<string, number> = {
   FANOUT_FUNDER: 5,
 };
 
-export interface EvidenceRef {
-  type: string; // trade | wallet | pool | trader | funding
-  ref: string;
-  url?: string;
-  snapshot?: unknown;
-}
 
-export interface SignalHit {
-  code: string;
-  severity: 'info' | 'warning' | 'critical';
-  observed: string;
-  inference: string;
-  evidence: EvidenceRef[];
-}
 
-export interface SignalInput {
-  mint: string;
-  poolAddress: string;
-  poolCreatedAt: Date | null;
-  trades: {
-    wallet: string; kind: string; volumeUsd: number | null;
-    blockTime: Date; txHash: string; id?: string;
-  }[];
-  holders: { wallet: string; pctSupply: number | null; valueUsd?: number | null; label?: string | null }[]; // non-pool, sorted desc
-  traders: { wallet: string; realizedPnlUsd: number | null; totalBuyUsd?: number | null }[];
-  funding: Map<string, { fundedBy: string | null; funderLabel?: string | null; fundedAt: Date | null; fundedAmountSol?: number | null }>;
-  snapshots: { takenAt: Date; reserveUsd: number | null; priceUsd?: number | null }[];
-  /** Top-pool DEX id (pool-type guard for LIQUIDITY_DRAIN inference). */
-  dex?: string | null;
-  candles: { timestamp: number; close: number }[];
-  /** Funders funding >=15 wallets in our DB overall — likely a shared service. */
-  frequentFunders?: Set<string>;
-  earlyBuyers?: string[];
-}
 
 export const solscanTx = (h: string) => `https://solscan.io/tx/${h}`;
 export const solscanAcct = (a: string) => `https://solscan.io/account/${a}`;

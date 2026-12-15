@@ -3,6 +3,7 @@ import { ArrowLeftIcon, BookmarkIcon, SparklesIcon, TriangleAlertIcon } from 'lu
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import type { ActorRow, ToolCall } from '@/lib/types';
 import { fetchSavedIds, saveCase, unsaveCase } from '@/lib/bookmarks';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -24,24 +25,7 @@ const CASE_TAB_IDS: readonly string[] = ['findings', 'holders', 'traders', 'grap
 const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
 const txUrl = (s: string) => `https://solscan.io/tx/${s}`;
 
-interface ActorRow {
-  wallet: string;
-  displayName: string | null;
-  labelKind: string;
-  confidence: string;
-  sources: { url: string; title: string | null; tier: string }[];
-  note: string | null;
-  explanation?: string | null;
-}
 
-interface ToolCall {
-  id: string;
-  tool: string;
-  ms: number | null;
-  error: string | null;
-  createdAt: string;
-  output: any;
-}
 
 function cleanFindingText(message: string): string {
   // Stored findings may embed truncated wallet lists like "(CAqR38...jQvN, ...)".

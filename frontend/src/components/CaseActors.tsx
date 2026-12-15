@@ -1,20 +1,10 @@
 import type { GraphData } from '@/lib/api';
+import type { ActorRow, HolderRow, TraderRow } from '@/lib/types';
 import { fmtUsd, short } from '@/lib/api';
 import { walletCodename } from '@/lib/walletName';
 import WalletAvatar from './WalletAvatar';
 
-type ActorRow = {
-  wallet: string;
-  displayName: string | null;
-  labelKind: string;
-  confidence: string;
-  sources: { url: string; title: string | null; tier: string }[];
-  note: string | null;
-  explanation?: string | null;
-};
 
-type HolderRow = { wallet: string; pctSupply: number | null; valueUsd: number | null };
-type TraderRow = { wallet: string; realizedPnlUsd: number | null; totalBuyUsd: number | null; totalSellUsd: number | null };
 
 /**
  * Actors tab: the wallets that matter, grouped by what they did in the

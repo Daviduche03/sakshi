@@ -1,3 +1,5 @@
+import type { SidebarView } from '@/lib/types';
+export type { SidebarView } from '@/lib/types';
 import { useCaseStore } from '@/lib/store';
 import { Link, navigate, useRoute } from '@/lib/router';
 import {
@@ -27,7 +29,6 @@ import {
  * Kept for NavUser compatibility (nav-user.tsx imports this type).
  * AppSidebar itself is URL-driven and no longer takes view/onNavigate.
  */
-export type SidebarView = 'overview' | 'cases' | 'traces' | 'actors' | 'watcher' | 'saved' | 'case';
 
 const INVESTIGATE_ITEMS: { to: string; label: string; icon: typeof FolderSearchIcon }[] = [
   { to: '/cases', label: 'Cases', icon: FolderSearchIcon },

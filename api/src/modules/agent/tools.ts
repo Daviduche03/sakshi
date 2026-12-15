@@ -1,3 +1,6 @@
+import type { ToolCtx } from './types.js';
+export type { ToolCtx } from './types.js';
+
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import {
@@ -18,21 +21,6 @@ import { exitForMint } from '../providers/exit.js';
  * deterministic pipeline uses).
  */
 
-export interface ToolCtx {
-  caseId: string;
-  mint: string;
-  walletsTraced: Set<string>;
-  candles: Awaited<ReturnType<typeof getOhlcv>>['candles'];
-  hits: SignalHit[] | null;
-  lastScore: number | null;
-  recordedHitIdx: Set<number>;
-  recordedCount: number;
-  closed: boolean;
-  fundingFailures: number;
-  signalsStale: boolean;
-  tokRaw: any;
-  pool: any;
-}
 
 export function newToolCtx(caseId: string, mint: string): ToolCtx {
   return {

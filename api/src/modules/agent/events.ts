@@ -1,3 +1,6 @@
+import type { CaseEvent } from './types.js';
+export type { CaseEvent } from './types.js';
+
 /**
  * In-process pub/sub for case investigation events (SSE).
  * Publishers: agent loop + deterministic pipeline tool executions.
@@ -10,11 +13,6 @@
  *   {type:'done', caseId, status, score}
  */
 
-export interface CaseEvent {
-  type: string;
-  seq: number;
-  [key: string]: unknown;
-}
 
 type Listener = (e: CaseEvent) => void;
 

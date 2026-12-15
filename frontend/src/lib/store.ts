@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import type { UnifiedCase } from './types';
+export type { UnifiedCase } from './types';
+
 
 /**
  * Single client-side data store (Zustand). The unified cases list is
@@ -7,29 +10,6 @@ import { create } from 'zustand';
  * replacing the previous per-component fetches of the same endpoint.
  */
 
-export interface UnifiedCase {
-  id: string;
-  subjectType: string;
-  subjectId: string;
-  kind: string;
-  status: string;
-  score: number;
-  severityLabel: string | null;
-  headline: string | null;
-  summary: string | null;
-  openedBy: string;
-  openedAt: string;
-  updatedAt: string;
-  codes: string[];
-  findingCount: number | null;
-  token: {
-    mint: string;
-    symbol: string | null;
-    name: string | null;
-    poolAddress: string;
-    poolCreatedAt: string | null;
-  } | null;
-}
 
 interface CaseStore {
   cases: UnifiedCase[];

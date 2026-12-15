@@ -1,3 +1,6 @@
+import type { PreparedChat } from './types.js';
+export type { PreparedChat } from './types.js';
+
 import { asc, eq } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import {
@@ -936,10 +939,6 @@ async function streamModelReply(
 
 // ---------- streaming entry points ----------
 
-export interface PreparedChat {
-  caseId: string | null;
-  messages: ChatMessage[];
-}
 
 /**
  * Pre-stream validation: parse the body (400) and confirm the case exists

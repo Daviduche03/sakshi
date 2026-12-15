@@ -1,16 +1,10 @@
+import type { ActorWidgetData } from '@/lib/types';
+
 import WalletAvatar from '@/components/WalletAvatar';
 import { walletCodename } from '@/lib/walletName';
 import { short } from '@/lib/api';
 import type { ChatAction } from '@/lib/chat';
 
-export interface ActorWidgetData {
-  wallet: string;
-  displayName: string | null;
-  labelKind: string;
-  confidence: string | null;
-  explanation: string | null;
-  sources: { title: string | null; url: string | null; tier: string | null }[];
-}
 
 export default function ActorWidget({ data }: { data: ActorWidgetData; onAction?: (a: ChatAction) => void }) {
   const isReported = data.labelKind === 'reported';

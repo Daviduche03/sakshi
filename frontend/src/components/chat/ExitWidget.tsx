@@ -1,14 +1,8 @@
+import type { ExitWidgetData } from '@/lib/types';
+
 import { fmtUsd } from '@/lib/api';
 import type { ChatAction } from '@/lib/chat';
 
-export interface ExitWidgetData {
-  symbol: string | null;
-  modeled: boolean;
-  reason: string | null;
-  reserveUsd: number | null;
-  peakReserveUsd: number | null;
-  samples: { sizeUsd: number; outUsd: number | null; priceImpactPct: number | null }[];
-}
 
 export default function ExitWidget({ data }: { data: ExitWidgetData; onAction?: (a: ChatAction) => void }) {
   if (!data.modeled) {

@@ -1,15 +1,7 @@
+import type { FindingsWidgetData } from '@/lib/types';
+
 import type { ChatAction } from '@/lib/chat';
 
-export interface FindingsWidgetData {
-  caseId: string;
-  items: {
-    code: string | null;
-    kind: string | null;
-    severity: string | null;
-    confidence: string | null;
-    message: string | null;
-  }[];
-}
 
 function dotFor(severity: string | null) {
   if (severity === 'critical') return 'bg-red-400';

@@ -1,9 +1,8 @@
+import type { ChatAction } from './types';
+export type { ChatAction } from './types';
+
 import { navigate } from '@/lib/router';
 
-export type ChatAction =
-  | { type: 'openCase'; caseId: string; tab?: string }
-  | { type: 'switchTab'; tab: string }
-  | { type: 'navigate'; path: string };
 
 const VALID_TABS: ReadonlySet<string> = new Set([
   'findings',

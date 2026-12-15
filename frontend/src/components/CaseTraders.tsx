@@ -1,18 +1,11 @@
 import { useState } from 'react';
 import type { GraphData } from '@/lib/api';
+import type { TraderRow } from '@/lib/types';
 import { fmtUsd } from '@/lib/api';
 import { walletCodename } from '@/lib/walletName';
 import { Button } from '@/components/ui/button';
 import WalletChip from './WalletChip';
 
-type TraderRow = {
-  wallet: string;
-  realizedPnlUsd: number | null;
-  totalBuyUsd: number | null;
-  totalSellUsd: number | null;
-  displayName?: string | null;
-  explanation?: string | null;
-};
 
 const PREVIEW = 20;
 

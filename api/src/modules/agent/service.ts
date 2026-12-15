@@ -1,3 +1,6 @@
+import type { OpenCaseResult } from './types.js';
+export type { OpenCaseResult } from './types.js';
+
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import {
@@ -105,7 +108,6 @@ export async function insertSnapshot(pool: PoolInfo) {
   });
 }
 
-export interface OpenCaseResult { caseId: string; tokenMint: string; poolAddress: string }
 
 export async function openCase(mint: string, openedBy: 'agent' | 'user' = 'agent'): Promise<OpenCaseResult> {
   const tok = await getToken(mint);

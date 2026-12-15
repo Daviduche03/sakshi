@@ -1,3 +1,6 @@
+import type { AuthContextValue, AuthUser } from './types';
+export type { AuthContextValue, AuthUser } from './types';
+
 import {
   createContext,
   useCallback,
@@ -16,19 +19,7 @@ import {
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 
-export interface AuthUser {
-  id: string;
-  username: string;
-  createdAt?: string;
-}
 
-export interface AuthContextValue {
-  user: AuthUser | null;
-  loading: boolean;
-  login: (username: string, password: string) => Promise<AuthUser>;
-  register: (username: string, password: string) => Promise<AuthUser>;
-  logout: () => Promise<void>;
-}
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
