@@ -116,17 +116,21 @@ narrates.** Budgets: ≤15 tool calls per run, ≤10 wallets traced, one funding
   signatures report funder *unknown* (never a guessed later transfer), and public
   RPC rate limits (429) are recorded per wallet and retried next run. A private
   RPC URL improves coverage; fresh watcher pools are the easy case.
-- The chat panel in this build is UI only — no chat endpoint is wired yet.
-  Actors/Watcher/Saved sidebar entries are shells; Overview, Cases and the case
-  detail page are the implemented views.
+- Chat without an AI key falls back to deterministic summaries built from stored
+  case evidence (no model call is made); on Vercel, chat streams and background
+  investigations can also be affected by serverless freezing (see *Run it*).
 
 ## The app
 
-- **Overview** — universal input (paste a mint, wallet, signature, or type a
+Pages are real routes — sidebar items are pages, and the browser Back button
+works:
+
+- **Overview** (`/`) — universal input (paste a mint, wallet, signature, or type a
   description in words), recent cases, and live counts.
-- **Cases** — unified feed of rug / theft / actor cases with search and score/
+- **Cases** (`/cases`) — unified feed of rug / theft / actor cases with search and score/
   status filters.
-- **Case detail** — token strip, live candlestick chart, then tabs:
+- **Case detail** (`/cases/:id`, active tab in `?tab=`) — token strip, live
+  candlestick chart, then tabs:
   **Findings** (one card per signal: what we saw / what it suggests / plain-words
   explanation / evidence), **Holders** (ownership bar + table with funder column),
   **Traders** (PnL table + profit-concentration summary), **Graph** (vertical
@@ -136,6 +140,19 @@ narrates.** Budgets: ≤15 tool calls per run, ≤10 wallets traced, one funding
   tool-call log over SSE). Wallets appear as generated codenames + avatars with
   explanation tooltips and explorer links — raw addresses are never the primary
   label.
+- **Actors** (`/actors`) — cross-case actor index: every wallet identified across
+  all cases, shown once with every case it touches.
+- **Watcher** (`/watcher`) — service status (CoinGecko/AI/database/Firecrawl
+  health and case counts) plus a button to run one watcher cycle manually.
+- **Saved** (`/saved`) — cases bookmarked from the Cases list, stored in the
+  browser's localStorage (`sakshi:saved`); not synced server-side.
+- **Chat panel** — right-side panel (design preserved). It streams answers
+  token-by-token over SSE (`POST /api/chat`), shows the agent's reasoning/tool
+  steps live above each answer, and renders generative UI widgets inline: case
+  card, token candlestick chart, price-changes strip, actor card, findings list,
+  holders table, and exit ladder. Action chips act client-side — open the case
+  page, switch the case tab, or navigate to a page. Answers are grounded only in
+  stored case evidence; reasoning entries reflect steps that actually ran.
 
 Every screen showing CoinGecko-derived values carries **“Data by Coingecko API”**.
 
@@ -191,8 +208,9 @@ domain. The database is a SQLite file (`SQLITE_PATH`); set `COINGECKO_API_KEY`
 so on Vercel the SQLite file does not persist reliably across instances/deploys —
 a hosted SQLite-compatible store (e.g. Turso/libsql) is the planned upgrade. The watcher does not run on
 Vercel — trigger a cycle manually with `POST /api/watcher/run`. Known limitation:
-background investigations and SSE live updates assume a long-lived process and
-can be unreliable under serverless freezing; a queue-based fix is planned.
+background investigations, SSE live updates and chat streams assume a long-lived
+process and can be unreliable under serverless freezing; a queue-based fix is
+planned.
 
 Unattended watcher:
 
@@ -211,6 +229,17 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 | `GEMINI_API_KEY` | No | Embeddings for semantic intake; unset = text/web resolution only |
 | `FIRECRAWL_API_KEY` | No | Web evidence + actor identity reporting |
 | `SOLANA_RPC_URL` | No | Defaults to public mainnet-beta; a private/Helius RPC improves funding traces |
+| `ALLOW_REGISTRATION` | No | Optional; enables registration after the first account exists |
+
+### Authentication
+
+Protected operator access only (single- or multi-operator password auth) —
+finding content is unchanged. Passwords are hashed with scrypt (`node:crypto`,
+per-user salt). Sessions are opaque tokens in HttpOnly, SameSite=Lax cookies;
+only SHA-256 hashes of the tokens are stored, with a 7-day expiry. Login is
+rate-limited (10 failed attempts in 15 minutes → `429`). Create the first
+account from the login screen's create-account mode; set
+`ALLOW_REGISTRATION=1` only if you want open registration later.
 
 ## API
 
@@ -219,15 +248,24 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 | `GET /api/cases?status=&minScore=` | Feed, newest first |
 | `GET /api/cases/:id` | Case: token, findings+evidence, wallet graph, timeline, exit exposure, holders/traders, snapshots |
 | `GET /api/cases/:id/actors` | Actors identified for a case |
+| `GET /api/actors` | Cross-case actor index |
 | `GET /api/cases/:id/trace` | Agent tool-call log for a case |
 | `GET /api/cases/:id/stream` | SSE live investigation events |
 | `POST /api/cases` `{mint}` / `{subjectType,subjectId}` / `{subjectId}` / `{text}` | Open + investigate (async, `202`); auto-detects token/wallet/transaction; free text resolves semantically |
+| `POST /api/chat` `{caseId?, messages}` | SSE chat stream (`reasoning`/`delta`/`widgets`/`actions`/`done` events) |
 | `GET /api/exit?mint=` | Exit exposure for any mint |
 | `POST /api/watcher/run` | Run one watcher cycle now |
 | `POST /api/trace/transaction` `{signature}` | Reconstruct flow + forward hops, saved as a theft case |
 | `POST /api/trace/wallet` `{address}` | Wallet profile + DB links, saved as an actor case |
 | `GET /api/traces`, `GET /api/trace/:id` | Saved traces (backed by cases) |
+| `POST /api/auth/register` | Create account (bootstrap-only: open when no users exist or `ALLOW_REGISTRATION=1`) |
+| `POST /api/auth/login` | Log in (sets the session cookie) |
+| `POST /api/auth/logout` | Log out (destroys the session) |
+| `GET /api/auth/me` | Current user (`401` without a session) |
 | `GET /api/health` | DB + key presence |
+
+All other `/api` routes require a session (`401` without one); `/api/health`
+(and the auth endpoints above) are public.
 
 ## Verify
 
@@ -235,6 +273,8 @@ Keys live in the repo-root `.env` (gitignored, server-side only — never `VITE_
 npm --prefix api run typecheck
 npm --prefix frontend run typecheck && npm --prefix frontend run build
 npx --prefix api tsx api/scripts/smoke-signals.ts   # 2 synthetic scenarios: every hit carries evidence, score 100
+npx --prefix api tsx api/scripts/smoke-chat.ts      # chat SSE: reasoning → deltas → widgets/actions/done; no-key fallback (stubbed model endpoint)
+npx --prefix api tsx api/scripts/smoke-auth.ts      # auth service: register/login/session/rate-limit against a throwaway DB
 npm --prefix api run db:migrate                      # applies api/drizzle migrations
 ```
 

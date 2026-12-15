@@ -13,8 +13,8 @@ import { searchCasesByText } from '../embeddings/service.js';
 import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
-import { cases as casesTable, tokens } from '../../core/db/schema.js';
-import { desc, eq, like, or } from 'drizzle-orm';
+import { actorIdentities, cases as casesTable, tokens } from '../../core/db/schema.js';
+import { desc, eq, like, or, sql } from 'drizzle-orm';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
 import { listActors } from '../actors/index.js';
 import { findCaseById } from './repository.js';
@@ -56,6 +56,40 @@ casesRouter.get('/cases/:id/trace', async (req, res) => {
     const trace = await getCaseTrace(req.params.id);
     if (!trace) return res.status(404).json({ error: 'case not found' });
     res.json(trace);
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+casesRouter.get('/actors', async (_req, res) => {
+  try {
+    const rows = await db
+      .select({
+        wallet: actorIdentities.wallet,
+        displayName: actorIdentities.displayName,
+        labelKind: actorIdentities.labelKind,
+        confidence: actorIdentities.confidence,
+        explanation: actorIdentities.explanation,
+        note: actorIdentities.note,
+        caseId: actorIdentities.caseId,
+        caseHeadline: casesTable.headline,
+        subjectType: casesTable.subjectType,
+        tokenSymbol: tokens.symbol,
+      })
+      .from(actorIdentities)
+      .innerJoin(casesTable, eq(actorIdentities.caseId, casesTable.id))
+      .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
+      .orderBy(
+        sql`case when ${actorIdentities.labelKind} = 'reported' then 0 else 1 end`,
+        desc(actorIdentities.createdAt),
+      )
+      .limit(1000);
+    res.json({
+      actors: rows.map((r) => ({
+        ...r,
+        tokenSymbol: r.subjectType === 'token' ? r.tokenSymbol : null,
+      })),
+    });
   } catch (e) {
     fail(res, e);
   }

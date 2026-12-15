@@ -73,7 +73,7 @@ async function postChatMessage(bodyBase: Record<string, unknown>): Promise<any> 
   throw lastErr;
 }
 
-async function chatJson<T>(system: string, user: unknown): Promise<T> {
+export async function chatJson<T>(system: string, user: unknown): Promise<T> {
   const msg = await postChatMessage({
     messages: [
       { role: 'system', content: system },

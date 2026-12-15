@@ -16,6 +16,9 @@ import CaseFindings from './CaseFindings';
 import CaseHoldersTab from './CaseHoldersTab';
 import CaseTraders from './CaseTraders';
 import ExitPanel from './ExitPanel';
+import { navigate, useRoute } from '@/lib/router';
+
+const CASE_TAB_IDS: readonly string[] = ['findings', 'holders', 'traders', 'graph', 'actors', 'exit', 'trades', 'trace'];
 
 const acctUrl = (a: string) => `https://solscan.io/account/${a}`;
 const txUrl = (s: string) => `https://solscan.io/tx/${s}`;
@@ -80,6 +83,16 @@ export default function CaseDetailPage({
   const [liveTool, setLiveTool] = useState<string | null>(null);
   const sseOkRef = useRef(false);
   const refetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { query } = useRoute();
+  const tabParam = query.get('tab');
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    return t && CASE_TAB_IDS.includes(t) ? t : 'findings';
+  });
+
+  useEffect(() => {
+    if (tabParam && CASE_TAB_IDS.includes(tabParam) && tabParam !== activeTab) setActiveTab(tabParam);
+  }, [tabParam, activeTab]);
 
   useEffect(() => {
     let alive = true;
@@ -194,6 +207,14 @@ export default function CaseDetailPage({
         { id: 'actors', label: `Actors${actors.length ? ` (${actors.length})` : ''}` },
         { id: 'trace', label: investigating ? 'Trace · live' : 'Trace' },
       ] as const);
+
+  const effectiveTab = tabs.some((tb) => tb.id === activeTab) ? activeTab : 'findings';
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', value);
+    navigate(`${url.pathname}${url.search}`, { replace: true });
+  };
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-10">
@@ -314,7 +335,7 @@ export default function CaseDetailPage({
           )}
 
           {/* Tabs */}
-          <Tabs defaultValue="findings" className="mt-6 w-full min-w-0 flex-col">
+          <Tabs value={effectiveTab} onValueChange={handleTabChange} className="mt-6 w-full min-w-0 flex-col">
             <TabsList className="max-w-full justify-start overflow-x-auto">
               {tabs.map((tb) => (
                 <TabsTrigger

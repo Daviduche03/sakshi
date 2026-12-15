@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react';
 import ChatPanel from './components/ChatPanel';
 import CasesPage from './components/CasesPage';
 import CaseDetailPage from './components/CaseDetailPage';
+import ActorsPage from './components/ActorsPage';
+import WatcherPage from './components/WatcherPage';
+import SavedPage from './components/SavedPage';
+import { navigate, useRoute } from '@/lib/router';
 import { useCaseStore } from '@/lib/store';
 import { Skeleton } from '@/components/ui/skeleton';
 import Snowfall from './components/Snowfall';
@@ -12,25 +16,31 @@ import { FolderSearchIcon, SearchIcon, WaypointsIcon, ZapIcon } from 'lucide-rea
 import { api, fmtTime, short } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AppSidebar, type SidebarView } from '@/components/app-sidebar';
+import { AppSidebar } from '@/components/app-sidebar';
 import {
   Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { AuthProvider } from '@/lib/auth';
+import AuthGuard from '@/components/AuthGuard';
 
-const VIEW_LABELS: Record<SidebarView, string> = {
-  overview: 'Overview',
-  cases: 'Cases',
-  traces: 'Traces',
-  actors: 'Actors',
-  watcher: 'Watcher',
-  saved: 'Saved',
-  case: 'Case',
+const SECTION_LABELS: Record<string, string> = {
+  '/': 'Overview',
+  '/cases': 'Cases',
+  '/actors': 'Actors',
+  '/watcher': 'Watcher',
+  '/saved': 'Saved',
 };
 
+function sectionLabel(path: string): string {
+  if (path.startsWith('/cases/')) return 'Case';
+  return SECTION_LABELS[path] ?? 'Overview';
+}
+
 export default function App() {
+  const { path, params } = useRoute();
   const [chatOpen, setChatOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,8 +63,7 @@ export default function App() {
       const res = await api.openCaseUnified(payload);
       setQuery('');
       if (res.caseId) {
-        setSelectedCaseId(res.caseId);
-        setView('case');
+        navigate('/cases/' + res.caseId);
       }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));
@@ -65,8 +74,18 @@ export default function App() {
   const cases = useCaseStore((s) => s.cases);
   const loading = useCaseStore((s) => s.loadedAt === null);
   const loadCases = useCaseStore((s) => s.loadCases);
-  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
-  const openCase = (id: string) => { setSelectedCaseId(id); setView('case'); };
+
+  const knownPath =
+    path === '/' ||
+    path === '/cases' ||
+    Boolean(params.id) ||
+    path === '/actors' ||
+    path === '/watcher' ||
+    path === '/saved';
+
+  useEffect(() => {
+    if (!knownPath) navigate('/', { replace: true });
+  }, [knownPath]);
 
   useEffect(() => {
     loadCases();
@@ -82,14 +101,17 @@ export default function App() {
     id: c.id,
     name: c.token?.symbol ?? short(c.subjectId),
     detail: c.subjectType === 'token' ? `${c.score} · ${c.status.replaceAll('_', ' ')}` : (c.severityLabel ?? c.status),
-    at: c.updatedAt, view: 'cases' as SidebarView, caseId: c.id,
+    at: c.updatedAt, caseId: c.id,
   })).sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 8);
-  const [view, setView] = useState<SidebarView>('overview');
+  const currentCase = params.id ? cases.find((c) => c.id === params.id) : undefined;
+  const chatContextLabel = currentCase?.token?.symbol ?? 'sakshi';
 
   return (
+    <AuthProvider>
+      <AuthGuard>
     <TooltipProvider>
       <SidebarProvider>
-        <AppSidebar view={view} onNavigate={setView} />
+        <AppSidebar />
         <SidebarInset className="min-w-0">
           <Snowfall />
           <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
@@ -99,11 +121,11 @@ export default function App() {
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem className="hidden md:block">
-                    <BreadcrumbLink href="#" onClick={(e) => { e.preventDefault(); setView('overview'); }}>sakshi</BreadcrumbLink>
+                    <BreadcrumbLink href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>sakshi</BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator className="hidden md:block" />
                   <BreadcrumbItem>
-                    <BreadcrumbPage>{VIEW_LABELS[view]}</BreadcrumbPage>
+                    <BreadcrumbPage>{sectionLabel(path)}</BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
@@ -113,7 +135,7 @@ export default function App() {
               Data by Coingecko API
             </span>
           </header>
-          {view === 'overview' ? (
+          {path === '/' ? (
           <div className="px-4 pt-40">
             {notice && <div className="banner banner-ok mx-auto mb-4 w-full max-w-3xl">{notice}</div>}
             {submitError && <div className="banner banner-error mx-auto mb-4 w-full max-w-3xl">{submitError}</div>}
@@ -138,7 +160,7 @@ export default function App() {
               </Button>
             </form>
             <div className="mx-auto mt-10 grid w-full max-w-5xl gap-4 md:grid-cols-3">
-              <Card className="bg-sidebar" onClick={() => setView('cases')}>
+              <Card className="bg-sidebar" onClick={() => navigate('/cases')}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Cases</span>
@@ -150,7 +172,7 @@ export default function App() {
                   <CardDescription>{flaggedCount} flagged · {investigatingCount} investigating</CardDescription>
                 </CardHeader>
               </Card>
-              <Card className="bg-sidebar" onClick={() => setView('cases')}>
+              <Card className="bg-sidebar" onClick={() => navigate('/cases')}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Signals triggered</span>
@@ -162,7 +184,7 @@ export default function App() {
                   <CardDescription>Across all investigated cases</CardDescription>
                 </CardHeader>
               </Card>
-              <Card className="bg-sidebar" onClick={() => setView('cases')}>
+              <Card className="bg-sidebar" onClick={() => navigate('/cases')}>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Traced cases</span>
@@ -186,7 +208,7 @@ export default function App() {
               {recentRows.map((r, i) => (
                 <button
                   key={`${r.type}-${r.id}`}
-                  onClick={() => openCase(r.caseId)}
+                  onClick={() => navigate('/cases/' + r.caseId)}
                   className="flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors hover:bg-sidebar-accent"
                 >
                   <span className="w-16 shrink-0">
@@ -204,14 +226,22 @@ export default function App() {
               )}
             </div>
           </div>
-          ) : view === 'cases' ? (
-            <CasesPage onOpenCase={openCase} />
-          ) : view === 'case' && selectedCaseId ? (
-            <CaseDetailPage caseId={selectedCaseId} onBack={() => setView('cases')} />
+          ) : path === '/cases' ? (
+            <CasesPage onOpenCase={(id) => navigate('/cases/' + id)} />
+          ) : params.id ? (
+            <CaseDetailPage caseId={params.id} onBack={() => navigate('/cases')} />
+          ) : path === '/actors' ? (
+            <ActorsPage />
+          ) : path === '/watcher' ? (
+            <WatcherPage />
+          ) : path === '/saved' ? (
+            <SavedPage />
           ) : null}
         </SidebarInset>
-        {chatOpen && <ChatPanel contextLabel="sakshi" onClose={() => setChatOpen(false)} />}
+        {chatOpen && <ChatPanel contextLabel={chatContextLabel} onClose={() => setChatOpen(false)} />}
       </SidebarProvider>
     </TooltipProvider>
+      </AuthGuard>
+    </AuthProvider>
   );
 }

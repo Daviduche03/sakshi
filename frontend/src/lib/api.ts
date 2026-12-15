@@ -91,6 +91,28 @@ export const api = {
   health: () => req<{ ok: boolean; db: boolean; coingeckoKey: boolean }>('/api/health'),
 };
 
+export interface ActorEntry {
+  wallet: string; displayName: string | null; labelKind: string; confidence: string;
+  explanation: string | null; note: string | null;
+  caseId: string; caseHeadline: string | null; subjectType: string; tokenSymbol: string | null;
+}
+export const getActors = () => req<{ actors: ActorEntry[] }>('/api/actors');
+
+export interface WatcherRunResult {
+  seen: number; newTokens: string[]; snapshots: number;
+  triaged: { mint: string; symbol: string | null; reserveUsd: number | null; score: number }[];
+  casesOpened: string[]; rechecked: string[]; at: string;
+}
+export const runWatcherCycle = () => req<WatcherRunResult>('/api/watcher/run', { method: 'POST', body: '{}' });
+
+export interface HealthStatus {
+  ok: boolean; db: boolean; coingeckoKey: boolean;
+  ai: { enabled: boolean; model: string | null };
+  webIntel: { firecrawl: boolean };
+  at?: string;
+}
+export const getHealth = () => req<HealthStatus>('/api/health');
+
 export const short = (a: string) => (a && a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a ?? '');
 export const fmtUsd = (n: number | null | undefined) =>
   n === null || n === undefined || Number.isNaN(n) ? '—' : '$' + n.toLocaleString(undefined, { maximumFractionDigits: n >= 100 ? 0 : 2 });

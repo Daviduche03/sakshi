@@ -18,7 +18,8 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
-import { ChevronsUpDownIcon, LayoutDashboardIcon, FolderSearchIcon, ShieldCheckIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, LayoutDashboardIcon, FolderSearchIcon, ShieldCheckIcon, LogOutIcon } from 'lucide-react';
+import { useAuth } from '@/lib/auth';
 import type { SidebarView } from '@/components/app-sidebar';
 
 export function NavUser({
@@ -33,6 +34,7 @@ export function NavUser({
   onNavigate?: (view: SidebarView) => void;
 }) {
   const { isMobile } = useSidebar();
+  const { logout } = useAuth();
 
   return (
     <SidebarMenu>
@@ -87,6 +89,10 @@ export function NavUser({
             <DropdownMenuItem disabled>
               <ShieldCheckIcon />
               Evidence-linked reports only
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void logout()}>
+              <LogOutIcon />
+              Log out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

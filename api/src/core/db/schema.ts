@@ -224,3 +224,35 @@ export const agentToolCalls = sqliteTable('agent_tool_calls', {
   error: text('error'),
   createdAt: createdAt('created_at'),
 });
+
+/**
+ * Operator accounts (password auth). Username is stored normalized to
+ * lowercase so uniqueness is case-insensitive; password_hash holds the
+ * modular scrypt string (see modules/auth/service.ts) — never plaintext.
+ */
+export const users = sqliteTable('users', {
+  id: uuid(),
+  username: text('username').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: createdAt('created_at'),
+});
+
+/**
+ * Opaque session tokens. Only sha256(token) is stored; the raw token lives
+ * solely in the httpOnly cookie. Rows expire after 7 days (enforced on
+ * validate) and are deleted on logout.
+ */
+export const sessions = sqliteTable(
+  'sessions',
+  {
+    id: uuid(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    lastSeenAt: createdAt('last_seen_at'),
+    createdAt: createdAt('created_at'),
+  },
+  (t) => [index('sessions_user').on(t.userId)],
+);

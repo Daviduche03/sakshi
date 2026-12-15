@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SearchIcon } from 'lucide-react';
+import { BookmarkIcon, SearchIcon } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { fmtTime, short } from '@/lib/api';
 import { useCaseStore } from '@/lib/store';
+import { getSavedIds, toggleSaved } from '@/lib/bookmarks';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type CaseKind = 'Rug' | 'Theft' | 'Actor';
@@ -42,6 +43,7 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
   const [filter, setFilter] = useState<'All' | CaseKind>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [savedIds, setSavedIds] = useState<string[]>(() => getSavedIds());
 
   useEffect(() => { loadCases(); }, [loadCases]);
 
@@ -116,6 +118,7 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
           <span className="w-20 shrink-0 text-right">Score</span>
           <span className="w-36 shrink-0 text-right">Status</span>
           <span className="w-36 shrink-0 text-right">Opened</span>
+          <span className="w-8 shrink-0" aria-hidden="true" />
         </div>
         {loading && filtered.length === 0 && [0, 1, 2, 3].map((i) => (
           <div key={i} className="px-4 py-3"><Skeleton className="h-10 w-full" /></div>
@@ -148,6 +151,22 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
             <span className={`w-20 shrink-0 text-right text-sm font-semibold ${scoreClass(c.scoreValue)}`}>{c.scoreLabel}</span>
             <span className="w-36 shrink-0 text-right text-sm text-muted-foreground">{c.status}</span>
             <span className="w-36 shrink-0 text-right text-sm text-muted-foreground">{fmtTime(c.openedAt)}</span>
+            <span
+              role="button"
+              tabIndex={0}
+              aria-label={savedIds.includes(c.id) ? 'Remove bookmark' : 'Bookmark case'}
+              title={savedIds.includes(c.id) ? 'Remove bookmark' : 'Bookmark case'}
+              className="flex w-8 shrink-0 items-center justify-center rounded-full p-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSavedIds(toggleSaved(c.id)); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault(); e.stopPropagation();
+                  setSavedIds(toggleSaved(c.id));
+                }
+              }}
+            >
+              <BookmarkIcon className={`size-4 ${savedIds.includes(c.id) ? 'fill-current text-foreground' : ''}`} />
+            </span>
           </button>
         ))}
         {filtered.length === 0 && (
