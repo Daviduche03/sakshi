@@ -136,40 +136,61 @@ export default function WalletProfilePanel({
       {/* Recent signatures */}
       {signatures.length > 0 && (
         <section>
-          <SectionLabel>Recent activity</SectionLabel>
-          <div className="mt-2 divide-y divide-border/60 overflow-hidden rounded-xl bg-sidebar">
-            {signatures.slice(0, 8).map((s) => (
-              <div key={s.signature} className="flex items-center gap-3 px-4 py-2 text-sm">
-                <span className="shrink-0 font-medium capitalize">{s.kind ?? 'transaction'}</span>
-                {s.counterparty && <WalletChip address={s.counterparty} />}
-                <a
-                  href={`https://solscan.io/tx/${s.signature}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="ml-auto min-w-0 truncate font-mono text-[11px] text-muted-foreground hover:text-foreground hover:underline"
-                  title={s.signature}
+          <SectionLabel>Recent activity ({signatures.length})</SectionLabel>
+          <div className="mt-2 overflow-x-auto rounded-xl bg-sidebar">
+            <div className="min-w-[640px]">
+              <div className="grid grid-cols-[130px_minmax(0,1fr)_110px_130px_150px] items-center gap-3 border-b border-border/60 px-4 py-2 text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                <span>Type</span>
+                <span>Counterparty</span>
+                <span className="text-right">SOL change</span>
+                <span>Transaction</span>
+                <span className="text-right">Time</span>
+              </div>
+              {signatures.slice(0, 8).map((s) => (
+                <div
+                  key={s.signature}
+                  className="grid grid-cols-[130px_minmax(0,1fr)_110px_130px_150px] items-center gap-3 border-b border-border/40 px-4 py-2 text-sm last:border-b-0"
                 >
-                  {short(s.signature)}
-                </a>
-                {s.solDeltaSol != null && (
+                  <span className="truncate font-medium capitalize">
+                    {s.kind ?? 'transaction'}
+                    {s.err && <span className="ml-2 rounded-full bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-400 uppercase">failed</span>}
+                  </span>
+                  <span className="min-w-0">
+                    {s.counterparty ? (
+                      <WalletChip address={s.counterparty} />
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </span>
                   <span
-                    className={`shrink-0 tabular-nums ${
-                      s.solDeltaSol > 0.000001 ? 'text-emerald-400' : s.solDeltaSol < -0.000001 ? 'text-red-400' : 'text-muted-foreground'
+                    className={`text-right tabular-nums ${
+                      s.solDeltaSol == null
+                        ? 'text-muted-foreground'
+                        : s.solDeltaSol > 0.000001
+                          ? 'text-emerald-400'
+                          : s.solDeltaSol < -0.000001
+                            ? 'text-red-400'
+                            : 'text-muted-foreground'
                     }`}
                     title="This wallet's SOL change in this transaction"
                   >
-                    {s.solDeltaSol > 0.000001 ? '+' : s.solDeltaSol < -0.000001 ? '−' : ''}
-                    {Math.abs(s.solDeltaSol).toFixed(4)} SOL
+                    {s.solDeltaSol == null
+                      ? '—'
+                      : `${s.solDeltaSol > 0.000001 ? '+' : s.solDeltaSol < -0.000001 ? '−' : ''}${Math.abs(s.solDeltaSol).toFixed(4)}`}
                   </span>
-                )}
-                {s.err && (
-                  <span className="shrink-0 rounded-full bg-red-400/10 px-2 py-0.5 text-[10px] font-semibold text-red-400 uppercase">
-                    failed
-                  </span>
-                )}
-                <span className="shrink-0 text-xs text-muted-foreground">{s.blockTime ? fmtTime(s.blockTime) : '—'}</span>
-              </div>
-            ))}
+                  <a
+                    href={`https://solscan.io/tx/${s.signature}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="truncate font-mono text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+                    title={s.signature}
+                  >
+                    {short(s.signature)}
+                  </a>
+                  <span className="text-right text-xs text-muted-foreground">{s.blockTime ? fmtTime(s.blockTime) : '—'}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}
