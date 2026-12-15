@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "sakshi-api": {
+      "root": "api",
+      "framework": "express",
+      "entrypoint": "index.ts"
+    },
+    "sakshi-web": {
+      "root": "frontend",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "sakshi-api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "sakshi-web"
+      }
+    }
+  ]
+}

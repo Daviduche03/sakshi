@@ -183,6 +183,17 @@ Hosted path (backend container; Postgres + API, migrations auto-run on boot):
 docker compose up -d --build   # postgres on :5434, api on :3001 (keys from root .env)
 ```
 
+Deploy on Vercel (services mode, see [vercel.json](vercel.json)): `sakshi-api`
+(Express, entrypoint `api/index.ts`) is public at `/api/*`, `sakshi-web` (Vite)
+at `/*`; no service bindings — the browser calls relative `/api/...` on the same
+domain. Vercel has no Postgres: create a Neon database, run migrations against it
+once (`DATABASE_URL=<neon-url> npm --prefix api run db:migrate`), and set the same
+`DATABASE_URL` plus `COINGECKO_API_KEY` (and any optional AI/Firecrawl/Gemini keys)
+in the Vercel dashboard. Leave `VITE_API_URL` unset. The watcher does not run on
+Vercel — trigger a cycle manually with `POST /api/watcher/run`. Known limitation:
+background investigations and SSE live updates assume a long-lived process and
+can be unreliable under serverless freezing; a queue-based fix is planned.
+
 Unattended watcher:
 
 ```bash
