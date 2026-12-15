@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { GraphData } from '@/lib/api';
 import type { ActorRow, HolderRow, TraderRow } from '@/lib/types';
-import { fmtUsd, short } from '@/lib/api';
+import { api, fmtUsd, short } from '@/lib/api';
+import { navigate } from '@/lib/router';
 import WalletAvatar from './WalletAvatar';
 
 
@@ -34,6 +36,17 @@ export default function CaseActors({
   const fundedByMap = new Map((graph?.nodes ?? []).map((n) => [n.address, n.fundedBy]));
   const membersOf = (funder: string) => (graph?.edges ?? []).filter((e) => e.from === funder).map((e) => e.to);
   const clean = sanitize ?? ((t?: string | null) => t ?? '');
+  const [opening, setOpening] = useState<string | null>(null);
+  async function openActor(wallet: string) {
+    if (opening) return;
+    setOpening(wallet);
+    try {
+      const r = await api.openWalletCase(wallet);
+      navigate(`/cases/${r.caseId}`);
+    } catch {
+      setOpening(null);
+    }
+  }
 
   const groups: { id: string; title: string; blurb: string; rows: ActorRow[] }[] = [
     {
@@ -93,9 +106,15 @@ export default function CaseActors({
                   <WalletAvatar address={a.wallet} className="mt-0.5 size-9 shrink-0 rounded-lg" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => void openActor(a.wallet)}
+                        disabled={opening === a.wallet}
+                        title="Open wallet case"
+                        className="text-sm font-semibold hover:underline disabled:opacity-50"
+                      >
                         {reported ? a.displayName : labelOf(a.wallet)}
-                      </span>
+                      </button>
                       <a
                         href={`https://solscan.io/account/${a.wallet}`}
                         target="_blank"

@@ -28,6 +28,8 @@ export const api = {
   traceWallet: (address: string) => req<{ id: string; report: WalletProfileReport }>('/api/trace/wallet', { method: 'POST', body: JSON.stringify({ address }) }),
   traces: () => req<{ traces: TraceRunSummary[] }>('/api/traces'),
   traceById: (id: string) => req<{ id: string; kind: string; input: string; title: string | null; report: TxTraceReport | WalletProfileReport; createdAt: string }>(`/api/trace/${id}`),
+  openWalletCase: (address: string) =>
+    req<{ caseId: string }>('/api/cases', { method: 'POST', body: JSON.stringify({ subjectType: 'wallet', subjectId: address }) }),
   health: () => req<{ ok: boolean; db: boolean; coingeckoKey: boolean }>('/api/health'),
 };
 

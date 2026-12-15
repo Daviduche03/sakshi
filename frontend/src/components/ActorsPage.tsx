@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import { Link } from '@/lib/router';
-import { getActors, short, type ActorEntry } from '@/lib/api';
+import { Link, navigate } from '@/lib/router';
+import { api, getActors, short, type ActorEntry } from '@/lib/api';
 import WalletAvatar from './WalletAvatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,9 +45,19 @@ export default function ActorsPage() {
     return [...byWallet.values()];
   }, [actors]);
 
-  const reportedCount = totals?.reported ?? 0;
-  const casesCovered = totals?.cases ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const [opening, setOpening] = useState<string | null>(null);
+
+  async function openActor(wallet: string) {
+    if (opening) return;
+    setOpening(wallet);
+    try {
+      const r = await api.openWalletCase(wallet);
+      navigate(`/cases/${r.caseId}`);
+    } catch {
+      setOpening(null);
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-10">
@@ -55,12 +65,6 @@ export default function ActorsPage() {
       <p className="text-sm text-muted-foreground">
         Every wallet identified across all cases — the same wallet appearing in several cases is shown once, with every case it touches.
       </p>
-
-      <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl bg-sidebar px-4 py-3">
-        <SummaryStat value={totals === null ? '—' : String(total)} label={total === 1 ? 'wallet' : 'wallets'} />
-        <SummaryStat value={totals === null ? '—' : String(reportedCount)} label={reportedCount === 1 ? 'reported identity' : 'reported identities'} />
-        <SummaryStat value={totals === null ? '—' : String(casesCovered)} label={casesCovered === 1 ? 'case covered' : 'cases covered'} />
-      </div>
 
       {error && (
         <div className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300 ring-1 ring-red-500/30">
@@ -89,12 +93,25 @@ export default function ActorsPage() {
             const reported = g.entries.find((e) => e.labelKind === 'reported' && e.displayName);
             return (
               <div key={g.wallet} className="flex items-start gap-3 px-4 py-3">
-                <WalletAvatar address={g.wallet} className="mt-0.5 size-9 shrink-0 rounded-lg" />
+                <button
+                  type="button"
+                  onClick={() => void openActor(g.wallet)}
+                  disabled={opening === g.wallet}
+                  title="Open wallet case"
+                  className="mt-0.5 shrink-0 rounded-lg transition-opacity hover:opacity-80 disabled:opacity-50"
+                >
+                  <WalletAvatar address={g.wallet} className="size-9 rounded-lg" />
+                </button>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-sm font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => void openActor(g.wallet)}
+                      disabled={opening === g.wallet}
+                      className="text-sm font-semibold hover:underline disabled:opacity-50"
+                    >
                       {reported ? reported.displayName : short(g.wallet)}
-                    </span>
+                    </button>
                     <a
                       href={`https://solscan.io/account/${g.wallet}`}
                       target="_blank"
@@ -168,11 +185,3 @@ export default function ActorsPage() {
   );
 }
 
-function SummaryStat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="flex items-baseline gap-2">
-      <span className="text-lg font-semibold tabular-nums">{value}</span>
-      <span className="text-xs text-muted-foreground">{label}</span>
-    </div>
-  );
-}

@@ -1,4 +1,4 @@
-import { desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import { cases } from '../../core/db/schema.js';
 
@@ -39,6 +39,13 @@ export async function saveTraceRun(args: {
 
 export async function createPendingTraceCase(args: { kind: string; input: string }) {
   const isWallet = args.kind === 'wallet';
+  // Dedupe: re-tracing the same subject refreshes the existing case
+  // (route completes it again) instead of spamming new rows.
+  const [existing] = await db.select().from(cases)
+    .where(and(eq(cases.subjectType, args.kind), eq(cases.subjectId, args.input), ne(cases.status, 'failed')))
+    .orderBy(desc(cases.updatedAt))
+    .limit(1);
+  if (existing) return existing;
   const [row] = await db.insert(cases).values({
     subjectType: args.kind,
     subjectId: args.input,
