@@ -385,10 +385,10 @@ export async function walletProfile(address: string): Promise<WalletProfileRepor
       '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P', // pump.fun
       'pAMMBay6oce8Be9eb63h3TSU2T6AWi1QAHc9x94zVDb', // pump.fun AMM
     ]);
-    for (const s of base.slice(0, 8)) {
+    await Promise.all(base.slice(0, 8).map(async (s) => {
       try {
         const tx = await rpcCall<any>('getTransaction', [s.signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 0 }]);
-        if (!tx?.meta) continue;
+        if (!tx?.meta) return;
         const keys: string[] = (tx.transaction?.message?.accountKeys ?? []).map((k: any) => (typeof k === 'string' ? k : k.pubkey));
         const idx = keys.indexOf(address);
         if (idx >= 0) {
@@ -411,7 +411,7 @@ export async function walletProfile(address: string): Promise<WalletProfileRepor
         else if (ixs.some((ix) => ix.program === 'spl-token' || ix.programId === 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' || ix.programId === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEB')) s.kind = 'token transfer';
         else if (ixs.some((ix) => ix.program === 'vote')) s.kind = 'vote';
       } catch {}
-    }
+    }));
     recentSignatures = base;
   } catch {}
 

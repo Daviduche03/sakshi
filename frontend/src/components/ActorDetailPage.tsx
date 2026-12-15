@@ -14,24 +14,36 @@ import WalletProfilePanel from './WalletProfilePanel';
 export default function ActorDetailPage({ address }: { address: string }) {
   const [payload, setPayload] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    const startedAt = Date.now();
     (async () => {
+      let caseId: string;
       try {
-        const { caseId } = await api.openWalletCase(address);
-        for (let i = 0; i < 40; i++) {
+        const opened = await api.openWalletCase(address);
+        caseId = opened.caseId;
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      // Poll until the trace payload lands. A fresh wallet trace on public
+      // RPC can take minutes (funding pagination + enrichment), so never
+      // give up — transient fetch errors retry instead of aborting.
+      while (alive) {
+        try {
           const d: any = await api.caseDetail(caseId);
           if (!alive) return;
           if (d?.payload?.address) {
             setPayload(d.payload);
             return;
           }
-          await new Promise((r) => setTimeout(r, 3000));
+        } catch {
+          // transient — keep polling
         }
-        if (alive) setError('Tracing is taking longer than usual — reload in a moment.');
-      } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : String(e));
+        if (Date.now() - startedAt > 20_000) setSlow(true);
+        await new Promise((r) => setTimeout(r, 3000));
       }
     })();
     return () => { alive = false; };
@@ -54,7 +66,11 @@ export default function ActorDetailPage({ address }: { address: string }) {
 
       {!payload && !error && (
         <div className="mt-5 space-y-3">
-          <p className="text-sm text-muted-foreground">Tracing wallet — funder, balances and links loading…</p>
+          <p className="text-sm text-muted-foreground">
+            {slow
+              ? 'Still tracing — the first-funder lookup is slow on public RPC and finishes on its own. This page updates by itself.'
+              : 'Tracing wallet — funder, balances and links loading…'}
+          </p>
           <Skeleton className="h-36 w-full rounded-xl" />
           <Skeleton className="h-24 w-full rounded-xl" />
           <Skeleton className="h-24 w-full rounded-xl" />
