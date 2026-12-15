@@ -14,7 +14,7 @@ import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
 import { cases as casesTable, tokens } from '../../core/db/schema.js';
-import { desc, eq, ilike, or } from 'drizzle-orm';
+import { desc, eq, like, or } from 'drizzle-orm';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
 import { listActors } from '../actors/index.js';
 import { findCaseById } from './repository.js';
@@ -120,10 +120,10 @@ casesRouter.post('/cases', async (req, res) => {
           console.warn('[cases] semantic search failed, falling back:', e instanceof Error ? e.message : e);
         }
       }
-      const like = `%${textInput}%`;
+      const pattern = `%${textInput}%`;
       const found = await db.select({ id: casesTable.id }).from(casesTable)
         .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
-        .where(or(ilike(casesTable.headline, like), ilike(casesTable.subjectId, like), ilike(tokens.symbol, like), ilike(tokens.name, like)))
+        .where(or(like(casesTable.headline, pattern), like(casesTable.subjectId, pattern), like(tokens.symbol, pattern), like(tokens.name, pattern)))
         .orderBy(desc(casesTable.updatedAt)).limit(1);
       if (found[0]) {
         return res.status(200).json({ caseId: found[0].id, matched: true, status: 'existing', matchKind: 'text' });

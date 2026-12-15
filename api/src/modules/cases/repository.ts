@@ -95,9 +95,9 @@ export async function listRecentTrades(poolAddress: string, limit = 50) {
 
 export async function getTradeStats(poolAddress: string) {
   const [row] = await db.select({
-    buys: sql<number>`count(*) filter (where ${tradesTable.kind} = 'buy')::int`,
-    sells: sql<number>`count(*) filter (where ${tradesTable.kind} = 'sell')::int`,
-    volumeUsd: sql<number>`coalesce(sum(abs(${tradesTable.volumeUsd}::numeric)) filter (where ${tradesTable.volumeUsd} is not null), 0)::float8`,
+    buys: sql<number>`coalesce(sum(case when ${tradesTable.kind} = 'buy' then 1 else 0 end), 0)`,
+    sells: sql<number>`coalesce(sum(case when ${tradesTable.kind} = 'sell' then 1 else 0 end), 0)`,
+    volumeUsd: sql<number>`coalesce(sum(abs(${tradesTable.volumeUsd})), 0)`,
   }).from(tradesTable).where(eq(tradesTable.poolAddress, poolAddress));
   return { buys: row?.buys ?? 0, sells: row?.sells ?? 0, volumeUsd: row?.volumeUsd ?? 0 };
 }

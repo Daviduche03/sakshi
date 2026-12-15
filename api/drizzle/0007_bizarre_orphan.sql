@@ -1,1 +1,0 @@
-ALTER TABLE "actor_identities" ADD COLUMN "explanation" text;

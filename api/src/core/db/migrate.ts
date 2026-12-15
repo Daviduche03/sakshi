@@ -1,10 +1,11 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { migrate } from 'drizzle-orm/node-postgres/migrator';
-import pg from 'pg';
-import { config } from '../config.js';
+import { db, sqlite } from './client.js';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const pool = new pg.Pool({ connectionString: config.databaseUrl });
-const db = drizzle(pool);
-await migrate(db, { migrationsFolder: './drizzle' });
+// Explicit migrate for CLI/Docker entrypoints. Boot also auto-migrates
+// (see client.ts); this stays idempotent and prints confirmation.
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../drizzle');
+migrate(db, { migrationsFolder });
 console.log('migrations applied');
-await pool.end();
+sqlite.close();

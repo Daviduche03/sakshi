@@ -1,35 +1,17 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: trace-postgres
-    environment:
-      POSTGRES_USER: trace
-      POSTGRES_PASSWORD: trace
-      POSTGRES_DB: trace
-    ports:
-      - "5434:5432"
-    volumes:
-      - trace-pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U trace -d trace"]
-      interval: 3s
-      timeout: 3s
-      retries: 10
   api:
     build:
       context: .
       dockerfile: api/Dockerfile
-    container_name: trace-api
+    container_name: sakshi-api
     ports:
       - "3001:3001"
     env_file:
       - .env
     environment:
-      # Inside compose networking Postgres is reachable by service name.
-      DATABASE_URL: postgres://trace:trace@postgres:5432/trace
-    depends_on:
-      postgres:
-        condition: service_healthy
+      SQLITE_PATH: /app/data/sakshi.db
+    volumes:
+      - sakshi-data:/app/data
 
 volumes:
-  trace-pgdata:
+  sakshi-data:

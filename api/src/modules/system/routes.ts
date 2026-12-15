@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { config, hasAiKey, hasCoingeckoKey, hasFirecrawlKey } from '../../core/config.js';
-import { pool } from '../../core/db/client.js';
+import { sqlite } from '../../core/db/client.js';
 
 export const systemRouter = Router();
 
 systemRouter.get('/health', async (_req, res) => {
   let dbOk = false;
   try {
-    await pool.query('select 1');
+    sqlite.prepare('select 1').get();
     dbOk = true;
   } catch {}
   res.json({

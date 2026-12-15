@@ -5,6 +5,6 @@ import { config } from './src/core/config.js';
 export default defineConfig({
   schema: './src/core/db/schema.ts',
   out: './drizzle',
-  dialect: 'postgresql',
-  dbCredentials: { url: config.databaseUrl },
+  dialect: 'sqlite',
+  dbCredentials: { url: config.sqlitePath },
 });

@@ -47,13 +47,13 @@ export async function runWatcherCycle(opts: { investigateTopN?: number; pages?: 
       }
       await db.insert(poolSnapshots).values({
         poolAddress: p.poolAddress,
-        reserveUsd: p.reserveUsd?.toString() ?? null,
-        priceUsd: p.priceUsd?.toString() ?? null,
-        volume24hUsd: p.volume24hUsd?.toString() ?? null,
+        reserveUsd: p.reserveUsd ?? null,
+        priceUsd: p.priceUsd ?? null,
+        volume24hUsd: p.volume24hUsd ?? null,
         buys24h: p.buys24h, sells24h: p.sells24h,
-        baseTokenBalance: p.baseTokenBalance?.toString() ?? null,
-        quoteTokenBalance: p.quoteTokenBalance?.toString() ?? null,
-        quoteTokenPriceUsd: p.quoteTokenPriceUsd?.toString() ?? null,
+        baseTokenBalance: p.baseTokenBalance ?? null,
+        quoteTokenBalance: p.quoteTokenBalance ?? null,
+        quoteTokenPriceUsd: p.quoteTokenPriceUsd ?? null,
         dex: p.dex, raw: p.raw as any,
       });
       triaged.push({ mint, symbol: p.symbol, reserveUsd: p.reserveUsd, score: triageScore(p) });

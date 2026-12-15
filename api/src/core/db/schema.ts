@@ -1,62 +1,61 @@
 import {
-  pgTable,
-  pgEnum,
+  sqliteTable,
   text,
-  uuid,
-  timestamp,
-  numeric,
   integer,
-  jsonb,
-  boolean,
+  real,
   index,
-} from 'drizzle-orm/pg-core';
+} from 'drizzle-orm/sqlite-core';
 
-export const findingKind = pgEnum('finding_kind', ['observed', 'inferred']);
-export const severity = pgEnum('severity', ['info', 'warning', 'critical']);
-export const caseStatus = pgEnum('case_status', [
-  'investigating',
-  'flagged',
-  'closed_no_pattern',
-  'failed',
-  'completed',
-]);
+/**
+ * SQLite schema (single-file DB; see core/db/client.ts). Column/table names
+ * match the previous Postgres schema so generated migrations stay readable.
+ * UUIDs are text generated in-process; timestamps are epoch-ms integers
+ * mapped to Date by drizzle; money/ratio numerics are REAL (code wraps
+ * reads in Number(...) either way).
+ */
 
-export const tokens = pgTable('tokens', {
+const uuid = () =>
+  text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+
+const createdAt = (name: string) =>
+  integer(name, { mode: 'timestamp_ms' })
+    .notNull()
+    .$defaultFn(() => new Date());
+
+export const tokens = sqliteTable('tokens', {
   mint: text('mint').primaryKey(),
   symbol: text('symbol'),
   name: text('name'),
   poolAddress: text('pool_address').notNull(),
-  poolCreatedAt: timestamp('pool_created_at', { withTimezone: true }),
-  firstSeenAt: timestamp('first_seen_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  raw: jsonb('raw'),
+  poolCreatedAt: integer('pool_created_at', { mode: 'timestamp_ms' }),
+  firstSeenAt: createdAt('first_seen_at'),
+  raw: text('raw', { mode: 'json' }),
 });
 
-export const poolSnapshots = pgTable(
+export const poolSnapshots = sqliteTable(
   'pool_snapshots',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid(),
     poolAddress: text('pool_address').notNull(),
-    takenAt: timestamp('taken_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    reserveUsd: numeric('reserve_usd'),
-    priceUsd: numeric('price_usd'),
-    volume24hUsd: numeric('volume_24h_usd'),
+    takenAt: createdAt('taken_at'),
+    reserveUsd: real('reserve_usd'),
+    priceUsd: real('price_usd'),
+    volume24hUsd: real('volume_24h_usd'),
     buys24h: integer('buys_24h'),
     sells24h: integer('sells_24h'),
     // Exit-exposure inputs (add-on): composition needed for constant-product math
-    baseTokenBalance: numeric('base_token_balance'),
-    quoteTokenBalance: numeric('quote_token_balance'),
-    quoteTokenPriceUsd: numeric('quote_token_price_usd'),
+    baseTokenBalance: real('base_token_balance'),
+    quoteTokenBalance: real('quote_token_balance'),
+    quoteTokenPriceUsd: real('quote_token_price_usd'),
     dex: text('dex'),
-    raw: jsonb('raw'),
+    raw: text('raw', { mode: 'json' }),
   },
   (t) => [index('pool_snapshots_pool_time').on(t.poolAddress, t.takenAt)],
 );
 
-export const trades = pgTable(
+export const trades = sqliteTable(
   'trades',
   {
     id: text('id').primaryKey(), // CoinGecko trade id
@@ -64,10 +63,10 @@ export const trades = pgTable(
     txHash: text('tx_hash').notNull(),
     wallet: text('wallet').notNull(),
     kind: text('kind').notNull(), // buy | sell
-    volumeUsd: numeric('volume_usd'),
-    blockTime: timestamp('block_time', { withTimezone: true }).notNull(),
-    isAnomalous: boolean('is_anomalous').default(false),
-    raw: jsonb('raw'),
+    volumeUsd: real('volume_usd'),
+    blockTime: integer('block_time', { mode: 'timestamp_ms' }).notNull(),
+    isAnomalous: integer('is_anomalous', { mode: 'boolean' }).default(false),
+    raw: text('raw', { mode: 'json' }),
   },
   (t) => [
     index('trades_wallet').on(t.wallet),
@@ -75,37 +74,35 @@ export const trades = pgTable(
   ],
 );
 
-export const wallets = pgTable(
+export const wallets = sqliteTable(
   'wallets',
   {
     address: text('address').primaryKey(),
     fundedBy: text('funded_by'),
     funderLabel: text('funder_label'),
     funderType: text('funder_type'),
-    fundedAmountSol: numeric('funded_amount_sol'),
-    fundedAt: timestamp('funded_at', { withTimezone: true }),
-    fundingRaw: jsonb('funding_raw'),
+    fundedAmountSol: real('funded_amount_sol'),
+    fundedAt: integer('funded_at', { mode: 'timestamp_ms' }),
+    fundingRaw: text('funding_raw', { mode: 'json' }),
   },
   (t) => [index('wallets_funded_by').on(t.fundedBy)],
 );
 
-export const walletActivity = pgTable(
+export const walletActivity = sqliteTable(
   'wallet_activity',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid(),
     tokenMint: text('token_mint')
       .notNull()
       .references(() => tokens.mint, { onDelete: 'cascade' }),
     wallet: text('wallet').notNull(),
     role: text('role').notNull(), // early_buyer | top_holder | top_trader
-    pctSupply: numeric('pct_supply'),
-    realizedPnlUsd: numeric('realized_pnl_usd'),
-    totalBuyUsd: numeric('total_buy_usd'),
-    totalSellUsd: numeric('total_sell_usd'),
-    observedAt: timestamp('observed_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-    raw: jsonb('raw'),
+    pctSupply: real('pct_supply'),
+    realizedPnlUsd: real('realized_pnl_usd'),
+    totalBuyUsd: real('total_buy_usd'),
+    totalSellUsd: real('total_sell_usd'),
+    observedAt: createdAt('observed_at'),
+    raw: text('raw', { mode: 'json' }),
   },
   (t) => [index('wallet_activity_token').on(t.tokenMint)],
 );
@@ -115,58 +112,54 @@ export const walletActivity = pgTable(
  * subject is a token (rug), a transaction (theft), or a wallet (actor);
  * tracing is the process run inside it, not a separate record type.
  */
-export const cases = pgTable('cases', {
-  id: uuid('id').defaultRandom().primaryKey(),
+export const cases = sqliteTable('cases', {
+  id: uuid(),
   subjectType: text('subject_type').default('token').notNull(), // token | transaction | wallet
   subjectId: text('subject_id').notNull(), // mint | signature | wallet address
   kind: text('kind').default('rug').notNull(), // rug | theft | actor
   tokenMint: text('token_mint').references(() => tokens.mint, { onDelete: 'cascade' }),
-  status: caseStatus('status').default('investigating').notNull(),
+  status: text('status', {
+    enum: ['investigating', 'flagged', 'closed_no_pattern', 'failed', 'completed'],
+  })
+    .default('investigating')
+    .notNull(),
   score: integer('score').default(0).notNull(),
   severityLabel: text('severity_label'),
   headline: text('headline'),
   summary: text('summary'),
-  payload: jsonb('payload'), // type-specific detail (trace report / profile)
-  embedding: jsonb('embedding'), // number[] semantic vector of case text
-  explanations: jsonb('explanations'), // AI plain-English section explanations
+  payload: text('payload', { mode: 'json' }), // type-specific detail (trace report / profile)
+  embedding: text('embedding', { mode: 'json' }), // number[] semantic vector of case text
+  explanations: text('explanations', { mode: 'json' }), // AI plain-English section explanations
   embeddingText: text('embedding_text'),
   openedBy: text('opened_by').default('agent').notNull(), // agent | user
-  openedAt: timestamp('opened_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
+  openedAt: createdAt('opened_at'),
+  updatedAt: createdAt('updated_at'),
 });
 
-export const findings = pgTable('findings', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  caseId: uuid('case_id')
+export const findings = sqliteTable('findings', {
+  id: uuid(),
+  caseId: text('case_id')
     .notNull()
     .references(() => cases.id, { onDelete: 'cascade' }),
   code: text('code').notNull(),
-  kind: findingKind('kind').notNull(),
-  severity: severity('severity').notNull(),
+  kind: text('kind', { enum: ['observed', 'inferred'] }).notNull(),
+  severity: text('severity', { enum: ['info', 'warning', 'critical'] }).notNull(),
   confidence: text('confidence').notNull(), // high | medium | low
   message: text('message').notNull(),
   inference: text('inference'),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
+  createdAt: createdAt('created_at'),
 });
 
-export const evidence = pgTable('evidence', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  findingId: uuid('finding_id')
+export const evidence = sqliteTable('evidence', {
+  id: uuid(),
+  findingId: text('finding_id')
     .notNull()
     .references(() => findings.id, { onDelete: 'cascade' }),
   type: text('type').notNull(), // trade | wallet | pool | trader | funding
   ref: text('ref').notNull(),
   url: text('url'),
-  snapshot: jsonb('snapshot'),
-  observedAt: timestamp('observed_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
+  snapshot: text('snapshot', { mode: 'json' }),
+  observedAt: createdAt('observed_at'),
 });
 
 /**
@@ -174,11 +167,11 @@ export const evidence = pgTable('evidence', {
  * Raw response stored like every other provider; tier grades the source
  * (primary investigator / major reporting / social / general web).
  */
-export const webEvidence = pgTable(
+export const webEvidence = sqliteTable(
   'web_evidence',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
-    caseId: uuid('case_id')
+    id: uuid(),
+    caseId: text('case_id')
       .notNull()
       .references(() => cases.id, { onDelete: 'cascade' }),
     url: text('url').notNull(),
@@ -186,10 +179,8 @@ export const webEvidence = pgTable(
     tier: text('tier').notNull(), // primary | reporting | social | web
     query: text('query'),
     contentMarkdown: text('content_markdown'),
-    raw: jsonb('raw'),
-    fetchedAt: timestamp('fetched_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
+    raw: text('raw', { mode: 'json' }),
+    fetchedAt: createdAt('fetched_at'),
   },
   (t) => [index('web_evidence_case').on(t.caseId)],
 );
@@ -200,38 +191,36 @@ export const webEvidence = pgTable(
  * otherwise the actor carries a purely descriptive label derived from
  * on-chain behavior. Never AI-invented identity.
  */
-export const actorIdentities = pgTable(
+export const actorIdentities = sqliteTable(
   'actor_identities',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
-    caseId: uuid('case_id')
+    id: uuid(),
+    caseId: text('case_id')
       .notNull()
       .references(() => cases.id, { onDelete: 'cascade' }),
     wallet: text('wallet').notNull(),
     displayName: text('display_name'),
     labelKind: text('label_kind').notNull(), // reported | descriptive
     confidence: text('confidence').notNull(), // high | medium | low
-    sources: jsonb('sources').notNull().default([]),
+    sources: text('sources', { mode: 'json' })
+      .notNull()
+      .$defaultFn(() => []),
     note: text('note'),
     explanation: text('explanation'),
-    createdAt: timestamp('created_at', { withTimezone: true })
-      .defaultNow()
-      .notNull(),
+    createdAt: createdAt('created_at'),
   },
   (t) => [index('actor_identities_case').on(t.caseId)],
 );
 
-export const agentToolCalls = pgTable('agent_tool_calls', {
-  id: uuid('id').defaultRandom().primaryKey(),
-  caseId: uuid('case_id')
+export const agentToolCalls = sqliteTable('agent_tool_calls', {
+  id: uuid(),
+  caseId: text('case_id')
     .notNull()
     .references(() => cases.id, { onDelete: 'cascade' }),
   tool: text('tool').notNull(),
-  input: jsonb('input'),
-  output: jsonb('output'),
+  input: text('input', { mode: 'json' }),
+  output: text('output', { mode: 'json' }),
   ms: integer('ms'),
   error: text('error'),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .defaultNow()
-    .notNull(),
+  createdAt: createdAt('created_at'),
 });

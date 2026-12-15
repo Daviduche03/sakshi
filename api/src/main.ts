@@ -1,5 +1,5 @@
 import { config, hasCoingeckoKey } from './core/config.js';
-import { pool } from './core/db/client.js';
+import { sqlite } from './core/db/client.js';
 import { log } from './core/log.js';
 import { createApp } from './app.js';
 import { runWatcherCycle } from './modules/watcher/index.js';
@@ -27,7 +27,7 @@ async function shutdown(signal: string): Promise<void> {
   shuttingDown = true;
   log('info', 'shutdown_started', { signal });
   server.close();
-  await pool.end();
+  sqlite.close();
   process.exit(0);
 }
 process.on('SIGINT', () => void shutdown('SIGINT'));

@@ -8,3 +8,9 @@ frontend/.env*
 *.log
 .DS_Store
 *.tsbuildinfo
+
+# SQLite database files
+api/data/
+data/
+*.db-shm
+*.db-wal

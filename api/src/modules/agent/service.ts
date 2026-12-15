@@ -94,13 +94,13 @@ export async function upsertToken(mint: string, tok: Awaited<ReturnType<typeof g
 export async function insertSnapshot(pool: PoolInfo) {
   await db.insert(poolSnapshots).values({
     poolAddress: pool.poolAddress,
-    reserveUsd: pool.reserveUsd?.toString() ?? null,
-    priceUsd: pool.priceUsd?.toString() ?? null,
-    volume24hUsd: pool.volume24hUsd?.toString() ?? null,
+    reserveUsd: pool.reserveUsd ?? null,
+    priceUsd: pool.priceUsd ?? null,
+    volume24hUsd: pool.volume24hUsd ?? null,
     buys24h: pool.buys24h, sells24h: pool.sells24h,
-    baseTokenBalance: pool.baseTokenBalance?.toString() ?? null,
-    quoteTokenBalance: pool.quoteTokenBalance?.toString() ?? null,
-    quoteTokenPriceUsd: pool.quoteTokenPriceUsd?.toString() ?? null,
+    baseTokenBalance: pool.baseTokenBalance ?? null,
+    quoteTokenBalance: pool.quoteTokenBalance ?? null,
+    quoteTokenPriceUsd: pool.quoteTokenPriceUsd ?? null,
     dex: pool.dex, raw: pool.raw as any,
   });
 }
@@ -172,7 +172,7 @@ async function investigateDeterministic(caseId: string) {
       const chunk = fetched.slice(i, i + 200);
       await db.insert(tradesTable).values(chunk.map((t) => ({
         id: t.id, poolAddress, txHash: t.txHash, wallet: t.wallet, kind: t.kind,
-        volumeUsd: t.volumeUsd?.toString() ?? null, blockTime: t.blockTime,
+        volumeUsd: t.volumeUsd ?? null, blockTime: t.blockTime,
         isAnomalous: t.isAnomalous, raw: t.raw as any,
       }))).onConflictDoUpdate({
         target: tradesTable.id,
@@ -219,10 +219,10 @@ async function investigateDeterministic(caseId: string) {
     activityRows.push({ tokenMint: mint, wallet: w, role: 'early_buyer', raw: { firstBuyAt: firstBuy.get(w) } as any });
   }
   for (const h of holders) {
-    activityRows.push({ tokenMint: mint, wallet: h.address, role: 'top_holder', pctSupply: h.pctSupply?.toString() ?? null, realizedPnlUsd: h.realizedPnlUsd?.toString() ?? null, raw: h.raw as any });
+    activityRows.push({ tokenMint: mint, wallet: h.address, role: 'top_holder', pctSupply: h.pctSupply ?? null, realizedPnlUsd: h.realizedPnlUsd ?? null, raw: h.raw as any });
   }
   for (const t of traders) {
-    activityRows.push({ tokenMint: mint, wallet: t.address, role: 'top_trader', pctSupply: null, realizedPnlUsd: t.realizedPnlUsd?.toString() ?? null, totalBuyUsd: t.totalBuyUsd?.toString() ?? null, totalSellUsd: t.totalSellUsd?.toString() ?? null, raw: t.raw as any });
+    activityRows.push({ tokenMint: mint, wallet: t.address, role: 'top_trader', pctSupply: null, realizedPnlUsd: t.realizedPnlUsd ?? null, totalBuyUsd: t.totalBuyUsd ?? null, totalSellUsd: t.totalSellUsd ?? null, raw: t.raw as any });
   }
   // registry rows (funding cache lives here)
   const registry = [...new Set(activityRows.map((r) => r.wallet))];
@@ -249,11 +249,11 @@ async function investigateDeterministic(caseId: string) {
         const f = await getWalletFundingRpc(w);
         await db.insert(wallets).values({
           address: w, fundedBy: f.fundedBy,
-          fundedAmountSol: f.fundedAmountSol?.toString() ?? null,
+          fundedAmountSol: f.fundedAmountSol ?? null,
           fundedAt: f.fundedAt, fundingRaw: f.raw as any,
         }).onConflictDoUpdate({
           target: wallets.address,
-          set: { fundedBy: f.fundedBy, fundedAmountSol: f.fundedAmountSol?.toString() ?? null, fundedAt: f.fundedAt, fundingRaw: f.raw as any },
+          set: { fundedBy: f.fundedBy, fundedAmountSol: f.fundedAmountSol ?? null, fundedAt: f.fundedAt, fundingRaw: f.raw as any },
         });
         out[w] = { fundedBy: f.fundedBy, fundedAt: f.fundedAt, truncated: f.truncated };
       } catch (e) {
@@ -269,7 +269,7 @@ async function investigateDeterministic(caseId: string) {
     fundedAmountSol: r.fundedAmountSol ? Number(r.fundedAmountSol) : null,
   }]));
   // Frequent funders (likely shared services) across the whole DB
-  const freqRows = await db.select({ fundedBy: wallets.fundedBy, n: sql<number>`count(*)::int` })
+  const freqRows = await db.select({ fundedBy: wallets.fundedBy, n: sql<number>`count(*)` })
     .from(wallets).where(sql`${wallets.fundedBy} is not null`)
     .groupBy(wallets.fundedBy).having(sql`count(*) >= 15`);
   const frequentFunders = new Set(freqRows.map((r) => r.fundedBy as string));
