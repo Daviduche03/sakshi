@@ -23,6 +23,31 @@ export default function WalletProfilePanel({
 
   return (
     <div className="space-y-4">
+      {/* Identity */}
+      <div className="flex items-center gap-3 rounded-xl bg-sidebar px-4 py-3">
+        <WalletAvatar address={payload.address} className="size-10 shrink-0 rounded-xl" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Wallet profile</div>
+          <a
+            href={`https://solscan.io/account/${payload.address}`}
+            target="_blank"
+            rel="noreferrer"
+            className="block truncate font-mono text-sm hover:underline"
+            title={payload.address}
+          >
+            {payload.address}
+          </a>
+        </div>
+        <a
+          href={`https://solscan.io/account/${payload.address}`}
+          target="_blank"
+          rel="noreferrer"
+          className="shrink-0 rounded-full bg-muted px-3 py-1 text-xs font-medium hover:text-foreground"
+        >
+          Solscan ↗
+        </a>
+      </div>
+
       {/* Summary strip */}
       <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl bg-sidebar px-4 py-3">
         <SummaryStat
@@ -129,7 +154,11 @@ export default function WalletProfilePanel({
                   >
                     <WalletAvatar address={t.mint} className="size-7 shrink-0 rounded-lg" />
                     <span className="truncate font-medium">{t.symbol ?? short(t.mint)}</span>
-                    {t.name && <span className="truncate text-xs text-muted-foreground">{t.name}</span>}
+                    {t.name ? (
+                      <span className="truncate text-xs text-muted-foreground">{t.name}</span>
+                    ) : !t.symbol ? (
+                      <span className="shrink-0 text-xs text-muted-foreground">unknown token</span>
+                    ) : null}
                   </a>
                   <span className="text-right tabular-nums" title={Number(t.amountUi).toLocaleString(undefined, { maximumFractionDigits: 4 })}>
                     {fmtAmount(Number(t.amountUi))}

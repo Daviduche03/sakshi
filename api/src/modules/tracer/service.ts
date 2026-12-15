@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import { cases, tokens, walletActivity, wallets } from '../../core/db/schema.js';
@@ -180,6 +181,93 @@ export async function traceTransaction(
   };
 }
 
+
+const B58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function bs58decode(s: string): Buffer {
+  const bytes: number[] = [];
+  for (const ch of s) {
+    let carry = B58_ALPHABET.indexOf(ch);
+    if (carry < 0) throw new Error('invalid base58');
+    for (let i = bytes.length - 1; i >= 0; i--) {
+      carry += 58 * bytes[i];
+      bytes[i] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) { bytes.unshift(carry & 0xff); carry >>= 8; }
+  }
+  let zeros = 0;
+  while (zeros < s.length && s[zeros] === '1') zeros++;
+  return Buffer.concat([Buffer.alloc(zeros), Buffer.from(bytes)]);
+}
+function bs58encode(bytes: Buffer): string {
+  let zeros = 0;
+  while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+  const digits: number[] = [];
+  for (let i = zeros; i < bytes.length; i++) {
+    let carry = bytes[i];
+    for (let j = 0; j < digits.length; j++) {
+      carry += 256 * digits[j];
+      digits[j] = carry % 58;
+      carry = Math.floor(carry / 58);
+    }
+    while (carry > 0) { digits.push(carry % 58); carry = Math.floor(carry / 58); }
+  }
+  return '1'.repeat(zeros) + digits.reverse().map((d) => B58_ALPHABET[d]).join('');
+}
+function modpowBig(base: bigint, exp: bigint, mod: bigint): bigint {
+  let r = 1n; let b = ((base % mod) + mod) % mod;
+  while (exp > 0n) { if (exp & 1n) r = (r * b) % mod; b = (b * b) % mod; exp >>= 1n; }
+  return r;
+}
+/** True if the 32 bytes are a valid ed25519 point (i.e. NOT a PDA). */
+function isOnCurveEd25519(bytes: Buffer): boolean {
+  const P = (1n << 255n) - 19n;
+  const D = (((-121665n * 121666n ** (P - 2n)) % P) + P) % P;
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(i === 31 ? bytes[i] & 0x7f : bytes[i]);
+  const y2 = (y * y) % P;
+  const u = (y2 - 1n + P) % P;
+  const v = (D * y2 + 1n) % P;
+  const x2 = (u * modpowBig(v, P - 2n, P)) % P;
+  if (x2 === 0n) return true;
+  return modpowBig(x2, (P - 1n) / 2n, P) === 1n;
+}
+/**
+ * On-chain token name/symbol via the Metaplex metadata PDA. Fallback for
+ * mints CoinGecko does not index, so balance rows can say what the token
+ * is. Returns nulls when no metadata account exists.
+ */
+async function fetchTokenMetadata(mint: string): Promise<{ name: string | null; symbol: string | null }> {
+  try {
+    const programId = bs58decode('metaqbxxUerdRxHxFeLjQaYjf4cLBjFZRwtRQfhexG98f');
+    const mintBytes = bs58decode(mint);
+    for (let bump = 255; bump >= 0; bump--) {
+      const hash = createHash('sha256');
+      hash.update(Buffer.from('metadata'));
+      hash.update(programId);
+      hash.update(mintBytes);
+      hash.update(Buffer.from([bump]));
+      hash.update(programId);
+      hash.update(Buffer.from('ProgramDerivedAddress'));
+      const pda = hash.digest();
+      if (isOnCurveEd25519(pda)) continue;
+      const acc: any = await rpcCall('getAccountInfo', [bs58encode(pda), { encoding: 'base64' }]).catch(() => null);
+      const dataB64 = acc?.value?.data?.[0];
+      if (!dataB64) return { name: null, symbol: null };
+      const buf = Buffer.from(dataB64, 'base64');
+      if (buf.length < 69) return { name: null, symbol: null };
+      const nameLen = buf.readUInt32LE(65);
+      const name = buf.subarray(69, 69 + nameLen).toString('utf8');
+      const symOff = 69 + nameLen;
+      if (buf.length < symOff + 4) return { name: name || null, symbol: null };
+      const symLen = buf.readUInt32LE(symOff);
+      const symbol = buf.subarray(symOff + 4, symOff + 4 + symLen).toString('utf8');
+      return { name: name || null, symbol: symbol || null };
+    }
+  } catch {}
+  return { name: null, symbol: null };
+}
+
 export async function walletProfile(address: string): Promise<WalletProfileReport> {
   // Funding: DB cache first (permanent, from rug investigations), else RPC fallback.
   const [dbRow] = await db.select().from(wallets).where(eq(wallets.address, address));
@@ -233,13 +321,22 @@ export async function walletProfile(address: string): Promise<WalletProfileRepor
     topTokenBalances = await Promise.all(rawBalances.map(async (b) => {
       try {
         const info = await getToken(b.mint);
+        if (!info.symbol) {
+          const meta = await fetchTokenMetadata(b.mint);
+          return {
+            ...b,
+            symbol: meta.symbol, name: info.name ?? meta.name, priceUsd: info.priceUsd,
+            valueUsd: info.priceUsd != null ? info.priceUsd * b.amountUi : null,
+          };
+        }
         return {
           ...b,
           symbol: info.symbol, name: info.name, priceUsd: info.priceUsd,
           valueUsd: info.priceUsd != null ? info.priceUsd * b.amountUi : null,
         };
       } catch {
-        return { ...b, symbol: null, name: null, priceUsd: null, valueUsd: null };
+        const meta = await fetchTokenMetadata(b.mint);
+        return { ...b, symbol: meta.symbol, name: meta.name, priceUsd: null, valueUsd: null };
       }
     }));
     topTokenBalances.sort((a, b2) => (b2.valueUsd ?? -1) - (a.valueUsd ?? -1));
