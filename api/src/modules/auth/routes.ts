@@ -55,16 +55,27 @@ function clearSessionCookie(req: Request, res: Response): void {
 export function isSameOriginRequest(req: Request): boolean {
   const origin = req.header('origin');
   if (!origin) return true;
-  let originHost: string;
+  const allowedOrigin = process.env.APP_ORIGIN?.trim().toLowerCase();
+  if (allowedOrigin && origin.toLowerCase() === allowedOrigin) return true;
+  let originHostname: string;
   try {
-    originHost = new URL(origin).host;
+    originHostname = new URL(origin).hostname;
   } catch {
     return false;
   }
   const forwarded = req.header('x-forwarded-host');
   const expected = (forwarded ? forwarded.split(',')[0] : req.header('host'))?.trim().toLowerCase();
   if (!expected) return false;
-  return originHost.toLowerCase() === expected;
+  let expectedHostname: string;
+  try {
+    expectedHostname = new URL(`http://${expected}`).hostname;
+  } catch {
+    expectedHostname = expected.split(':')[0];
+  }
+  // Hostname-only comparison: ports differ legitimately behind the Vite
+  // dev proxy (page on :5174, API Host :3001). Cross-site origins still
+  // fail because their hostname differs.
+  return originHostname.toLowerCase() === expectedHostname.toLowerCase();
 }
 
 function sameOriginGuard(req: Request, res: Response, next: NextFunction): void {
