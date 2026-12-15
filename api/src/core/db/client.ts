@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
@@ -7,9 +8,15 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { config } from '../config.js';
 import * as schema from './schema.js';
 
-const dbPath = config.sqlitePath;
+let dbPath = config.sqlitePath;
 if (dbPath !== ':memory:') {
-  mkdirSync(dirname(dbPath), { recursive: true });
+  try {
+    mkdirSync(dirname(dbPath), { recursive: true });
+  } catch {
+    // Read-only filesystem (e.g. Vercel /var/task): fall back to /tmp.
+    dbPath = join(tmpdir(), 'sakshi.db');
+    mkdirSync(dirname(dbPath), { recursive: true });
+  }
 }
 
 export const sqlite = new Database(dbPath);
@@ -26,15 +33,22 @@ export const db = drizzle(sqlite, { schema });
  * migrations folder is not present (e.g. a bundler that did not trace
  * it), skip silently — queries will fail loudly via /api/health.
  */
-const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), '../../../drizzle');
-if (existsSync(join(migrationsFolder, 'meta', '_journal.json'))) {
+const here = dirname(fileURLToPath(import.meta.url));
+const migrationCandidates = [
+  join(here, '../../../drizzle'),
+  join(process.cwd(), 'drizzle'),
+  join(process.cwd(), 'api/drizzle'),
+  '/var/task/api/drizzle',
+];
+const migrationsFolder = migrationCandidates.find((p) => existsSync(join(p, 'meta', '_journal.json')));
+if (migrationsFolder) {
   try {
     migrate(db, { migrationsFolder });
   } catch (e) {
     console.warn('[db] auto-migrate failed:', e instanceof Error ? e.message : String(e));
   }
 } else {
-  console.warn('[db] migrations folder not found at', migrationsFolder, '— skipping auto-migrate');
+  console.warn('[db] migrations folder not found (tried', migrationCandidates.join(', '), ') — skipping auto-migrate');
 }
 
 export type DB = typeof db;
