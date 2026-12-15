@@ -76,7 +76,7 @@ export interface TxTraceReport {
 export interface WalletProfileReport {
   kind: 'wallet'; address: string; existsOnChain: boolean; solBalance: number | null;
   funding: { fundedBy: string | null; fundedAt: string | null; amountSol: number | null; truncated: boolean; source: string } | null;
-  topTokenBalances: { mint: string; amountUi: number }[];
+  topTokenBalances: { mint: string; amountUi: number; symbol?: string | null; name?: string | null; priceUsd?: number | null; valueUsd?: number | null }[];
   dbLinks: { fundedByMe: string[]; siblingsViaFunder: string[]; cases: { caseId: string; tokenMint: string; symbol: string | null; score: number; status: string; roles: string[] }[] };
   recentSignatures: { signature: string; blockTime: string | null; err: boolean; kind?: string | null; solDeltaSol?: number | null; counterparty?: string | null }[];
   generatedAt: string;

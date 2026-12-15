@@ -1,5 +1,5 @@
 import type { WalletProfileReport } from '@/lib/types';
-import { fmtTime, short } from '@/lib/api';
+import { fmtTime, fmtUsd, short } from '@/lib/api';
 import WalletAvatar from './WalletAvatar';
 import WalletChip from './WalletChip';
 
@@ -108,27 +108,42 @@ export default function WalletProfilePanel({
         {balances.length === 0 ? (
           <p className="mt-1 text-sm text-muted-foreground">No token balances recorded for this wallet.</p>
         ) : (
-          <div className="mt-2 divide-y divide-border/60 overflow-hidden rounded-xl bg-sidebar">
-            {balances.slice(0, 10).map((t) => (
-              <div key={t.mint} className="flex items-center gap-3 px-4 py-2 text-sm">
-                <WalletAvatar address={t.mint} className="size-7 shrink-0 rounded-lg" />
-                <a
-                  href={`https://solscan.io/token/${t.mint}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
-                  title={t.mint}
-                >
-                  {short(t.mint)}
-                </a>
-                <span className="shrink-0 tabular-nums">
-                  {Number(t.amountUi).toLocaleString(undefined, { maximumFractionDigits: 4 })}
-                </span>
+          <div className="mt-2 overflow-x-auto rounded-xl bg-sidebar">
+            <div className="min-w-[560px]">
+              <div className="grid grid-cols-[minmax(0,1fr)_180px_130px] items-center gap-3 border-b border-border/60 px-4 py-2 text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                <span>Token</span>
+                <span className="text-right">Balance</span>
+                <span className="text-right">Value</span>
               </div>
-            ))}
-            {balances.length > 10 && (
-              <p className="px-4 py-2 text-[11px] text-muted-foreground">+ {balances.length - 10} more token balances not shown</p>
-            )}
+              {balances.slice(0, 10).map((t) => (
+                <div
+                  key={t.mint}
+                  className="grid grid-cols-[minmax(0,1fr)_180px_130px] items-center gap-3 border-b border-border/40 px-4 py-2 text-sm last:border-b-0"
+                >
+                  <a
+                    href={`https://solscan.io/token/${t.mint}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex min-w-0 items-center gap-2.5 hover:underline"
+                    title={t.mint}
+                  >
+                    <WalletAvatar address={t.mint} className="size-7 shrink-0 rounded-lg" />
+                    <span className="truncate font-medium">{t.symbol ?? short(t.mint)}</span>
+                    {t.name && <span className="truncate text-xs text-muted-foreground">{t.name}</span>}
+                  </a>
+                  <span className="text-right tabular-nums" title={Number(t.amountUi).toLocaleString(undefined, { maximumFractionDigits: 4 })}>
+                    {fmtAmount(Number(t.amountUi))}
+                    {t.symbol && <span className="ml-1 text-xs text-muted-foreground">{t.symbol}</span>}
+                  </span>
+                  <span className="text-right text-muted-foreground tabular-nums">
+                    {t.valueUsd == null ? '—' : fmtUsd(t.valueUsd)}
+                  </span>
+                </div>
+              ))}
+              {balances.length > 10 && (
+                <p className="px-4 py-2 text-[11px] text-muted-foreground">+ {balances.length - 10} more token balances not shown</p>
+              )}
+            </div>
           </div>
         )}
       </section>
@@ -196,6 +211,14 @@ export default function WalletProfilePanel({
       )}
     </div>
   );
+}
+
+function fmtAmount(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  if (abs >= 1e4) return `${(n / 1e3).toFixed(1)}K`;
+  return n.toLocaleString(undefined, { maximumFractionDigits: 4 });
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {

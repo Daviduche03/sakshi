@@ -2,6 +2,7 @@ import { desc, eq } from 'drizzle-orm';
 import { db } from '../../core/db/client.js';
 import { cases, tokens, walletActivity, wallets } from '../../core/db/schema.js';
 import { getWalletFundingRpc } from '../providers/funding.js';
+import { getToken } from '../providers/coingecko.js';
 import { classifyAccount, getTransactionParsed, parseTxFlow, rpcCall } from './flow.js';
 import type {
   ClassifiedAccount,
@@ -219,7 +220,7 @@ export async function walletProfile(address: string): Promise<WalletProfileRepor
         all.push(...((accounts?.value ?? []) as any[]));
       } catch {}
     }
-    topTokenBalances = all
+    const rawBalances = all
       .map((a) => ({
         mint: a.account.data.parsed.info.mint as string,
         amountUi: Number(a.account.data.parsed.info.tokenAmount.uiAmountString ?? 0),
@@ -227,6 +228,21 @@ export async function walletProfile(address: string): Promise<WalletProfileRepor
       .filter((t) => t.amountUi > 0)
       .sort((a, b) => b.amountUi - a.amountUi)
       .slice(0, 10);
+    // Enrich with symbol/name/USD value so rows are readable ("8.0B WOLF
+    // · $12,400") instead of bare mint addresses and raw amounts.
+    topTokenBalances = await Promise.all(rawBalances.map(async (b) => {
+      try {
+        const info = await getToken(b.mint);
+        return {
+          ...b,
+          symbol: info.symbol, name: info.name, priceUsd: info.priceUsd,
+          valueUsd: info.priceUsd != null ? info.priceUsd * b.amountUi : null,
+        };
+      } catch {
+        return { ...b, symbol: null, name: null, priceUsd: null, valueUsd: null };
+      }
+    }));
+    topTokenBalances.sort((a, b2) => (b2.valueUsd ?? -1) - (a.valueUsd ?? -1));
   } catch {}
 
   // DB links (cross-case memory, v1)

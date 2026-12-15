@@ -96,7 +96,7 @@ export interface WalletProfileReport {
   existsOnChain: boolean;
   solBalance: number | null;
   funding: { fundedBy: string | null; fundedAt: string | null; amountSol: number | null; truncated: boolean; source: string } | null;
-  topTokenBalances: { mint: string; amountUi: number }[];
+  topTokenBalances: { mint: string; amountUi: number; symbol: string | null; name: string | null; priceUsd: number | null; valueUsd: number | null }[];
   dbLinks: {
     fundedByMe: string[];
     siblingsViaFunder: string[];
