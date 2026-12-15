@@ -93,7 +93,7 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
   const paged = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-10">
+    <div className="mx-auto flex h-[calc(100svh-5rem)] w-full max-w-5xl flex-col px-4 pt-8 pb-4">
       <div className="flex flex-wrap items-center gap-3">
         <div>
           <h1 className="text-xl font-semibold">Cases</h1>
@@ -127,7 +127,8 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
         ))}
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl bg-sidebar ring-1 ring-sidebar-border">
+      <div className="mt-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-sidebar ring-1 ring-sidebar-border">
+        <div className="min-h-0 flex-1 overflow-auto">
         <div className="min-w-[880px]">
         <div className="flex items-center gap-3 px-4 py-2.5 text-xs text-muted-foreground">
           <span className="w-16 shrink-0">Type</span>
@@ -193,8 +194,10 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
             No cases match — run an investigation from the Overview input.
           </div>
         )}
+        </div>
+        </div>
         {filtered.length > PAGE_SIZE && (
-          <div className="flex items-center justify-between px-2 py-3">
+          <div className="flex shrink-0 items-center justify-between border-t border-border/60 px-2 py-3">
             <Button
               variant="ghost"
               size="sm"
@@ -216,7 +219,6 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
             </Button>
           </div>
         )}
-        </div>
       </div>
     </div>
   );
