@@ -23,8 +23,9 @@ export default function WalletProfilePanel({
 
   return (
     <div className="space-y-4">
-      {/* Identity */}
-      <div className="flex items-center gap-3 rounded-xl bg-sidebar px-4 py-3">
+      {/* Identity + stats + first funder: one card */}
+      <section className="overflow-hidden rounded-xl bg-sidebar">
+      <div className="flex items-center gap-3 border-b border-border/60 px-4 py-4">
         <WalletAvatar address={payload.address} className="size-10 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
           <div className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Wallet profile</div>
@@ -48,8 +49,8 @@ export default function WalletProfilePanel({
         </a>
       </div>
 
-      {/* Summary strip */}
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl bg-sidebar px-4 py-3">
+      {/* Summary stats */}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-border/60 px-4 py-3">
         <SummaryStat
           value={payload.solBalance != null ? `${payload.solBalance.toFixed(2)} SOL` : '—'}
           label="SOL balance"
@@ -63,7 +64,7 @@ export default function WalletProfilePanel({
       </div>
 
       {/* First funder */}
-      <section className="rounded-xl bg-sidebar p-4">
+      <div className="px-4 py-4">
         <SectionLabel>First funder</SectionLabel>
         {funding?.fundedBy ? (
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -90,6 +91,7 @@ export default function WalletProfilePanel({
                 : 'No funding source found in the traced history.'}
           </p>
         )}
+      </div>
       </section>
 
       {/* Connections */}
