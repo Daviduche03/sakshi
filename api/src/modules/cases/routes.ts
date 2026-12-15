@@ -14,7 +14,7 @@ import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
 import { actorIdentities, cases as casesTable, savedCases, tokens } from '../../core/db/schema.js';
-import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
 import { listActors } from '../actors/index.js';
 import { findCaseById } from './repository.js';
@@ -234,7 +234,7 @@ casesRouter.post('/cases', async (req, res) => {
       const pattern = `%${textInput}%`;
       const found = await db.select({ id: casesTable.id }).from(casesTable)
         .leftJoin(tokens, eq(casesTable.tokenMint, tokens.mint))
-        .where(or(like(casesTable.headline, pattern), like(casesTable.subjectId, pattern), like(tokens.symbol, pattern), like(tokens.name, pattern)))
+        .where(or(ilike(casesTable.headline, pattern), ilike(casesTable.subjectId, pattern), ilike(tokens.symbol, pattern), ilike(tokens.name, pattern)))
         .orderBy(desc(casesTable.updatedAt)).limit(1);
       if (found[0]) {
         return res.status(200).json({ caseId: found[0].id, matched: true, status: 'existing', matchKind: 'text' });

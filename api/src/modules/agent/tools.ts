@@ -75,11 +75,11 @@ async function traceOneWallet(wallet: string, ctx: ToolCtx): Promise<any> {
     const f = await getWalletFundingRpc(wallet);
     await db.insert(wallets).values({
       address: wallet, fundedBy: f.fundedBy,
-      fundedAmountSol: f.fundedAmountSol ?? null,
+      fundedAmountSol: f.fundedAmountSol?.toString() ?? null,
       fundedAt: f.fundedAt, fundingRaw: f.raw as any,
     }).onConflictDoUpdate({
       target: wallets.address,
-      set: { fundedBy: f.fundedBy, fundedAmountSol: f.fundedAmountSol ?? null, fundedAt: f.fundedAt, fundingRaw: f.raw as any },
+      set: { fundedBy: f.fundedBy, fundedAmountSol: f.fundedAmountSol?.toString() ?? null, fundedAt: f.fundedAt, fundingRaw: f.raw as any },
     });
     ctx.signalsStale = true;
     return { wallet, fundedBy: f.fundedBy, fundedAt: f.fundedAt?.toISOString() ?? null, amountSol: f.fundedAmountSol, truncated: f.truncated };
@@ -115,7 +115,7 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
         const chunk = fetched.slice(i, i + 200);
         await db.insert(tradesTable).values(chunk.map((t) => ({
           id: t.id, poolAddress, txHash: t.txHash, wallet: t.wallet, kind: t.kind,
-          volumeUsd: t.volumeUsd ?? null, blockTime: t.blockTime,
+          volumeUsd: t.volumeUsd?.toString() ?? null, blockTime: t.blockTime,
           isAnomalous: t.isAnomalous, raw: t.raw as any,
         }))).onConflictDoUpdate({
           target: tradesTable.id,
@@ -153,8 +153,8 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
       if (holders.length) {
         await db.insert(walletActivity).values(holders.map((h) => ({
           tokenMint: mint, wallet: h.address, role: 'top_holder',
-          pctSupply: h.pctSupply ?? null,
-          realizedPnlUsd: h.realizedPnlUsd ?? null, raw: h.raw as any,
+          pctSupply: h.pctSupply?.toString() ?? null,
+          realizedPnlUsd: h.realizedPnlUsd?.toString() ?? null, raw: h.raw as any,
         })));
       }
       return { count: holders.length, holders: holders.slice(0, 10).map((h) => ({ wallet: h.address, pctSupply: h.pctSupply, valueUsd: h.valueUsd, label: h.label })) };
@@ -167,9 +167,9 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
       if (traders.length) {
         await db.insert(walletActivity).values(traders.map((t) => ({
           tokenMint: mint, wallet: t.address, role: 'top_trader',
-          realizedPnlUsd: t.realizedPnlUsd ?? null,
-          totalBuyUsd: t.totalBuyUsd ?? null,
-          totalSellUsd: t.totalSellUsd ?? null,
+          realizedPnlUsd: t.realizedPnlUsd?.toString() ?? null,
+          totalBuyUsd: t.totalBuyUsd?.toString() ?? null,
+          totalSellUsd: t.totalSellUsd?.toString() ?? null,
           raw: t.raw as any,
         })));
       }
@@ -219,7 +219,7 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
         fundedAt: byAddr.get(w)?.fundedAt ?? null,
         fundedAmountSol: byAddr.get(w)?.fundedAmountSol ? Number(byAddr.get(w)!.fundedAmountSol) : null,
       }]));
-      const freq = await db.select({ fundedBy: wallets.fundedBy, n: sql<number>`count(*)` })
+      const freq = await db.select({ fundedBy: wallets.fundedBy, n: sql<number>`count(*)::int` })
         .from(wallets).where(sql`${wallets.fundedBy} is not null`)
         .groupBy(wallets.fundedBy).having(sql`count(*) >= 15`);
       const snaps = await db.select().from(poolSnapshots).where(eq(poolSnapshots.poolAddress, poolAddress)).orderBy(asc(poolSnapshots.takenAt));
@@ -276,7 +276,7 @@ export async function dispatchTool(name: string, args: Record<string, unknown>, 
       try {
         const attrs: any = ctx.tokRaw?.data?.attributes ?? {};
         let exitSnap: unknown = null;
-        try { exitSnap = await exitForMint(ctx.mint, ctx.pool?.reserveUsd ?? null); } catch {}
+        try { exitSnap = await exitForMint(ctx.mint, ctx.pool?.reserveUsd?.toString() ?? null); } catch {}
         if (!ctx.candles.length && ctx.pool?.poolAddress) {
           try { ctx.candles = (await getOhlcv(ctx.pool.poolAddress, 'minute', 1)).candles; } catch {}
         }

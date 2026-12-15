@@ -3,10 +3,9 @@ import { fileURLToPath } from 'node:url';
 
 process.env.MODEL_API_KEY = 'test-key-not-real';
 process.env.AI_MODEL = 'muse-ember-1.1';
-// The normal db import resolves ./data/sakshi.db relative to cwd; pin it to
-// api/data/sakshi.db (unless the caller already chose a DB) so the spec
+// Pin DATABASE_URL to the local docker Postgres (unless already set) so the spec
 // command works from the repo root as well as from api/.
-process.env.SQLITE_PATH ??= join(dirname(fileURLToPath(import.meta.url)), '../data/sakshi.db');
+process.env.DATABASE_URL ??= 'postgres://trace:trace@localhost:5434/trace';
 
 const realFetch = globalThis.fetch.bind(globalThis);
 let expectedCaseId = '';

@@ -162,7 +162,7 @@ Monorepo (npm workspaces):
 
 | App | What |
 |---|---|
-| `api` | Express + TypeScript API, watcher, agent runtime, Drizzle/SQLite (better-sqlite3) |
+| `api` | Express + TypeScript API, watcher, agent runtime, Drizzle/PostgreSQL |
 | `frontend` | Vite 7 + React 19, Tailwind CSS v4 (`@tailwindcss/vite`) + shadcn/ui (`radix-nova`, `@/components/ui`), Zustand store, lightweight-charts candlestick chart, custom vertical funding-tree graph |
 
 Layout mirrors the Runmesh TS apps: `api/src/main.ts` (entry/shutdown) +
@@ -172,8 +172,8 @@ modules under `api/src/modules/<name>/` (`cases`, `agent`, `providers`,
 lives in `frontend/src/{App.tsx, components/, lib/}`. Standalone scripts in
 `api/scripts/`.
 
-SQLite (single file, `SQLITE_PATH`, default `api/data/sakshi.db`) is the only
-store; migrations auto-apply on boot. The wallet graph is a query grouped by
+PostgreSQL (Docker; **5434** on the dev machine — 5432/5433 taken by other
+projects there) is the only store; the wallet graph is a query grouped by
 `funded_by`. Raw CoinGecko/RPC responses are stored beside every normalized record.
 
 Data model: `tokens`, `pool_snapshots`, `trades`, `wallets`, `wallet_activity`,
@@ -188,25 +188,25 @@ embedding, and per-tab AI explanations.
 ```bash
 cp .env.example .env        # then fill in keys (see below)
 npm install                  # root workspaces (or per-app --prefix)
-npm --prefix api run db:migrate   # optional: boot also auto-migrates
-npm --prefix api run dev     # API on :3001 (SQLite file created automatically)
+docker compose up -d postgres
+npm --prefix api run db:migrate
+npm --prefix api run dev     # API on :3001
 npm --prefix frontend run dev     # web on :5174 (proxies /api → :3001)
 ```
 
-Hosted path (backend container; SQLite file on a named volume, migrations auto-run on boot):
+Hosted path (backend container; Postgres + API, migrations auto-run on boot):
 
 ```bash
-docker compose up -d --build   # api on :3001, data in the sakshi-data volume (keys from root .env)
+docker compose up -d --build   # postgres on :5434, api on :3001 (keys from root .env)
 ```
 
 Deploy on Vercel (services mode, see [vercel.json](vercel.json)): `sakshi-api`
 (Express, entrypoint `api/index.ts`) is public at `/api/*`, `sakshi-web` (Vite)
 at `/*`; no service bindings — the browser calls relative `/api/...` on the same
-domain. The database is a SQLite file (`SQLITE_PATH`); set `COINGECKO_API_KEY`
-(and any optional AI/Firecrawl/Gemini keys) in the Vercel dashboard and leave
-`VITE_API_URL` unset. Note: serverless filesystems are ephemeral per instance,
-so on Vercel the SQLite file does not persist reliably across instances/deploys —
-a hosted SQLite-compatible store (e.g. Turso/libsql) is the planned upgrade. The watcher does not run on
+domain. Vercel has no Postgres: create a Neon database, run migrations against it
+once (`DATABASE_URL=<neon-url> npm --prefix api run db:migrate`), and set the same
+`DATABASE_URL` plus `COINGECKO_API_KEY` (and any optional AI/Firecrawl/Gemini keys)
+in the Vercel dashboard. Leave `VITE_API_URL` unset. The watcher does not run on
 Vercel — trigger a cycle manually with `POST /api/watcher/run`. Known limitation:
 background investigations, SSE live updates and chat streams assume a long-lived
 process and can be unreliable under serverless freezing; a queue-based fix is

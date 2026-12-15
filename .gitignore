@@ -9,8 +9,6 @@ frontend/.env*
 .DS_Store
 *.tsbuildinfo
 
-# SQLite database files
+
+# Local SQLite archive (pre-Postgres-revert data; not tracked)
 api/data/
-data/
-*.db-shm
-*.db-wal

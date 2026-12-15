@@ -25,11 +25,9 @@ function envOr(name: string, fallback: string): string {
 }
 
 export const config = {
-  // Single-file SQLite database (better-sqlite3). Override with SQLITE_PATH.
-  // Vercel's filesystem is read-only except /tmp, so default there.
-  sqlitePath:
-    process.env.SQLITE_PATH ??
-    (process.env.VERCEL ? '/tmp/sakshi.db' : './data/sakshi.db'),
+  databaseUrl:
+    process.env.DATABASE_URL ??
+    'postgres://trace:trace@localhost:5434/trace',
   coingeckoApiKey: process.env.COINGECKO_API_KEY ?? '',
   coingeckoBaseUrl:
     process.env.COINGECKO_BASE_URL ?? 'https://pro-api.coingecko.com/api/v3',
