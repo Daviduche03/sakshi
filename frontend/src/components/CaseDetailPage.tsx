@@ -10,7 +10,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
 import CandleChart from './CandleChart';
 import WalletChip from './WalletChip';
-import { walletCodename } from '@/lib/walletName';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import CaseGraph from './CaseGraph';
 import CaseActors from './CaseActors';
@@ -167,14 +166,14 @@ export default function CaseDetailPage({
   const payload: any = (detail as any)?.payload;
   const explanations: any = c?.explanations ?? null;
 
-  // Readable wallet labels: reported name when sourced, else codename.
+  // Wallet labels: reported name when sourced, else the short address.
   // S() scrubs raw/shortened addresses out of every sentence we render.
   const labelByWallet = useMemo(() => {
     const m = new Map<string, string>();
     const put = (w: string, label: string) => { if (w && !m.has(w)) m.set(w, label); };
-    for (const a of actors) put(a.wallet, a.labelKind === 'reported' && a.displayName ? a.displayName : walletCodename(a.wallet));
-    for (const h of detail?.holders ?? []) put(h.wallet, walletCodename(h.wallet));
-    for (const tr of detail?.traders ?? []) put(tr.wallet, walletCodename(tr.wallet));
+    for (const a of actors) put(a.wallet, a.labelKind === 'reported' && a.displayName ? a.displayName : short(a.wallet));
+    for (const h of detail?.holders ?? []) put(h.wallet, short(h.wallet));
+    for (const tr of detail?.traders ?? []) put(tr.wallet, short(tr.wallet));
     return m;
   }, [actors, detail]);
   const S = (text?: string | null): string => {

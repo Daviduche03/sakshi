@@ -1,6 +1,5 @@
 import type { WalletProfileReport } from '@/lib/types';
 import { fmtTime, short } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
 import WalletAvatar from './WalletAvatar';
 import WalletChip from './WalletChip';
 
@@ -120,7 +119,7 @@ export default function WalletProfilePanel({
                   className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
                   title={t.mint}
                 >
-                  {walletCodename(t.mint)} · {short(t.mint)}
+                  {short(t.mint)}
                 </a>
                 <span className="shrink-0 tabular-nums">
                   {Number(t.amountUi).toLocaleString(undefined, { maximumFractionDigits: 4 })}

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@/lib/router';
 import { getActors, short, type ActorEntry } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
 import WalletAvatar from './WalletAvatar';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -79,7 +78,7 @@ export default function ActorsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-sm font-semibold">
-                      {reported ? reported.displayName : walletCodename(g.wallet)}
+                      {reported ? reported.displayName : short(g.wallet)}
                     </span>
                     <a
                       href={`https://solscan.io/account/${g.wallet}`}

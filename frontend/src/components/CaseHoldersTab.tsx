@@ -1,7 +1,6 @@
 import type { GraphData } from '@/lib/api';
 import type { HolderRow } from '@/lib/types';
-import { fmtUsd } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
+import { fmtUsd, short } from '@/lib/api';
 import WalletChip from './WalletChip';
 
 
@@ -24,7 +23,7 @@ export default function CaseHoldersTab({
   graph?: GraphData | null;
   labels?: Map<string, string>;
 }) {
-  const labelOf = (w: string) => labels?.get(w) ?? walletCodename(w);
+  const labelOf = (w: string) => labels?.get(w) ?? short(w);
   const pool = graph?.poolAddress;
   const fundedBy = new Map((graph?.nodes ?? []).map((n) => [n.address, n.fundedBy]));
   const all = holders.filter((h) => h.wallet !== pool && !/^LP$/i.test(h.label ?? ''));

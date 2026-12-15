@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import type { GraphData } from '@/lib/api';
 import type { TraderRow } from '@/lib/types';
-import { fmtUsd } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
+import { fmtUsd, short } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import WalletChip from './WalletChip';
 
@@ -26,7 +25,7 @@ export default function CaseTraders({
   labels?: Map<string, string>;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const labelOf = (w: string) => labels?.get(w) ?? walletCodename(w);
+  const labelOf = (w: string) => labels?.get(w) ?? short(w);
   const fundedBy = new Map((graph?.nodes ?? []).map((n) => [n.address, n.fundedBy]));
 
   if (!traders.length) {

@@ -1,7 +1,6 @@
 import type { GraphData } from '@/lib/api';
 import type { ActorRow, HolderRow, TraderRow } from '@/lib/types';
 import { fmtUsd, short } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
 import WalletAvatar from './WalletAvatar';
 
 
@@ -27,7 +26,7 @@ export default function CaseActors({
   labels?: Map<string, string>;
   sanitize?: (text?: string | null) => string;
 }) {
-  const labelOf = (w: string) => labels?.get(w) ?? walletCodename(w);
+  const labelOf = (w: string) => labels?.get(w) ?? short(w);
   const holderBy = new Map((holders ?? []).map((h) => [h.wallet, h]));
   const traderBy = new Map((traders ?? []).map((t) => [t.wallet, t]));
   const clusterBy = new Map((graph?.clusters ?? []).map((c) => [c.funder, c]));

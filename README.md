@@ -137,7 +137,7 @@ works:
   funding tree: shared funder on top, its wallets hanging below), **Actors**
   (wallets grouped as funding sources / holders / traders), **Exit** (what a sale
   of each size would actually return), **Trades**, and **Trace** (live agent
-  tool-call log over SSE). Wallets appear as generated codenames + avatars with
+  tool-call log over SSE). Wallets appear as avatars + short addresses (real names only when a web source reports them, attributed) with
   explanation tooltips and explorer links — raw addresses are never the primary
   label.
 - **Actors** (`/actors`) — cross-case actor index: every wallet identified across

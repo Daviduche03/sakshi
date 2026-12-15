@@ -1,10 +1,9 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { short } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
 import WalletAvatar from './WalletAvatar';
 
 /**
- * Wallet pill + dark tooltip card: avatar, readable codename (or the
+ * Wallet pill + dark tooltip card: avatar, short address (or the
  * reported name when sources provide one), plain-English explanation,
  * full address, and explorer links. Click opens Solscan.
  */
@@ -21,7 +20,7 @@ export default function WalletChip({
   sub?: string;
   className?: string;
 }) {
-  const label = name ?? walletCodename(address);
+  const label = name ?? short(address);
   return (
     <Tooltip>
       <TooltipTrigger asChild>

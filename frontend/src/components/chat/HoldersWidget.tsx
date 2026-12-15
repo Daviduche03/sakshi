@@ -1,8 +1,7 @@
 import type { HoldersWidgetData } from '@/lib/types';
 
 import WalletAvatar from '@/components/WalletAvatar';
-import { walletCodename } from '@/lib/walletName';
-import { fmtUsd } from '@/lib/api';
+import { fmtUsd, short } from '@/lib/api';
 import type { ChatAction } from '@/lib/chat';
 
 
@@ -21,7 +20,7 @@ export default function HoldersWidget({ data }: { data: HoldersWidgetData; onAct
       ) : (
         <div className="mt-1.5">
           {items.map((it) => {
-            const name = it.displayName ?? walletCodename(it.wallet);
+            const name = it.displayName ?? short(it.wallet);
             const pctText = it.pctSupply != null ? `${it.pctSupply.toFixed(2)}%` : '—';
             const width =
               maxPct > 0 && it.pctSupply != null ? Math.max(0, Math.min(100, (it.pctSupply / maxPct) * 100)) : 0;

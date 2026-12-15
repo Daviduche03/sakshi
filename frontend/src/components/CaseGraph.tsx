@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type { GraphData, GraphNode } from '@/lib/api';
 import { fmtUsd, short } from '@/lib/api';
-import { walletCodename } from '@/lib/walletName';
 import WalletAvatar from './WalletAvatar';
 
 /**
@@ -20,7 +19,7 @@ export default function CaseGraph({
   labels?: Map<string, string>;
 }) {
   const model = useMemo(() => {
-    const labelOf = (w: string) => labels?.get(w) ?? walletCodename(w);
+    const labelOf = (w: string) => labels?.get(w) ?? short(w);
     const nodeByAddr = new Map<string, GraphNode>(graph.nodes.map((n) => [n.address, n]));
     const wallets = graph.nodes.filter((n) => n.role !== 'funder');
     const edgesOf = (funder: string) => graph.edges.filter((e) => e.from === funder).map((e) => e.to);
