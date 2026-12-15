@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BookmarkIcon, XIcon } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { short } from '@/lib/api';
-import { getSavedIds, toggleSaved } from '@/lib/bookmarks';
+import { fetchSavedIds, unsaveCase } from '@/lib/bookmarks';
 import { useCaseStore } from '@/lib/store';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -10,26 +10,39 @@ export default function SavedPage() {
   const cases = useCaseStore((s) => s.cases);
   const loadedAt = useCaseStore((s) => s.loadedAt);
   const loadCases = useCaseStore((s) => s.loadCases);
-  const [savedIds, setSavedIds] = useState<string[]>(() => getSavedIds());
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedLoaded, setSavedLoaded] = useState(false);
 
   useEffect(() => { loadCases(); }, [loadCases]);
+  useEffect(() => {
+    let alive = true;
+    fetchSavedIds()
+      .then((ids) => { if (alive) { setSavedIds(ids); setSavedLoaded(true); } })
+      .catch(() => { if (alive) setSavedLoaded(true); });
+    return () => { alive = false; };
+  }, []);
 
   const byId = useMemo(() => new Map(cases.map((c) => [c.id, c])), [cases]);
   const savedCases = savedIds.map((id) => byId.get(id)).filter((c) => c !== undefined);
   const unresolved = savedIds.length - savedCases.length;
 
   function remove(id: string) {
-    setSavedIds(toggleSaved(id));
+    setSavedIds((prev) => prev.filter((x) => x !== id));
+    unsaveCase(id).catch(() => {});
   }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-8 pb-10">
       <h1 className="text-xl font-semibold">Saved</h1>
       <p className="text-sm text-muted-foreground">
-        Cases you bookmarked from the Cases list. Bookmarks are stored in this browser only.
+        Cases you bookmarked, saved to your account — they follow you across browsers and devices.
       </p>
 
-      {savedIds.length === 0 ? (
+      {!savedLoaded || loadedAt === null ? (
+        <div className="mt-4 space-y-3">
+          {[0, 1].map((i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}
+        </div>
+      ) : savedIds.length === 0 ? (
         <div className="mt-4 rounded-xl bg-sidebar px-4 py-8 text-center">
           <BookmarkIcon className="mx-auto size-6 text-muted-foreground" />
           <p className="mt-2 text-sm font-medium">Nothing saved yet</p>

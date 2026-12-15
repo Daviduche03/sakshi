@@ -13,8 +13,8 @@ import { searchCasesByText } from '../embeddings/service.js';
 import { config, hasAiKey, hasGeminiKey } from '../../core/config.js';
 import { hasFirecrawlKey } from '../../core/config.js';
 import { db } from '../../core/db/client.js';
-import { actorIdentities, cases as casesTable, tokens } from '../../core/db/schema.js';
-import { desc, eq, like, or, sql } from 'drizzle-orm';
+import { actorIdentities, cases as casesTable, savedCases, tokens } from '../../core/db/schema.js';
+import { and, desc, eq, like, or, sql } from 'drizzle-orm';
 import { getCaseDetail, getCaseTrace, listCases } from './service.js';
 import { listActors } from '../actors/index.js';
 import { findCaseById } from './repository.js';
@@ -101,6 +101,49 @@ casesRouter.get('/cases/:id/actors', async (req, res) => {
     const row = await findCaseById(req.params.id);
     if (!row) return res.status(404).json({ error: 'case not found' });
     res.json({ caseId: row.id, actors: await listActors(row.id) });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+// Per-user saved cases (bookmarks). authGuard has already authenticated
+// the request and set req.user for every non-public path.
+casesRouter.get('/me/saved', async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const rows = await db.select({ caseId: savedCases.caseId, savedAt: savedCases.createdAt })
+      .from(savedCases)
+      .where(eq(savedCases.userId, userId))
+      .orderBy(desc(savedCases.createdAt));
+    res.json({ savedCases: rows });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+casesRouter.post('/me/saved', async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const caseId = typeof req.body?.caseId === 'string' ? req.body.caseId : '';
+    if (!UUID_RE.test(caseId)) return res.status(404).json({ error: 'case not found' });
+    const [existing] = await db.select({ id: casesTable.id }).from(casesTable).where(eq(casesTable.id, caseId));
+    if (!existing) return res.status(404).json({ error: 'case not found' });
+    await db.insert(savedCases).values({ userId, caseId }).onConflictDoNothing();
+    res.status(201).json({ saved: true, caseId });
+  } catch (e) {
+    fail(res, e);
+  }
+});
+
+casesRouter.delete('/me/saved/:caseId', async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    const caseId = req.params.caseId;
+    await db.delete(savedCases).where(and(eq(savedCases.userId, userId), eq(savedCases.caseId, caseId)));
+    res.json({ saved: false, caseId });
   } catch (e) {
     fail(res, e);
   }

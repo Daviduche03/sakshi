@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, BookmarkIcon, SparklesIcon, TriangleAlertIcon } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { fetchSavedIds, saveCase, unsaveCase } from '@/lib/bookmarks';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { fmtTime, fmtUsd, short, type CaseDetail } from '@/lib/api';
@@ -78,6 +79,22 @@ export default function CaseDetailPage({
 }) {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [actors, setActors] = useState<ActorRow[]>([]);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetchSavedIds()
+      .then((ids) => { if (alive) setSaved(ids.includes(caseId)); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [caseId]);
+
+  function toggleSaved() {
+    const was = saved;
+    setSaved(!was);
+    const p = was ? unsaveCase(caseId) : saveCase(caseId);
+    p.catch(() => setSaved(was));
+  }
   const [toolCalls, setToolCalls] = useState<ToolCall[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [liveTool, setLiveTool] = useState<string | null>(null);
@@ -274,6 +291,15 @@ export default function CaseDetailPage({
                 <div className="text-xs text-muted-foreground">{c.kind} case</div>
               </div>
             ) : null}
+            <button
+              type="button"
+              onClick={toggleSaved}
+              aria-label={saved ? 'Remove bookmark' : 'Bookmark case'}
+              title={saved ? 'Remove bookmark' : 'Bookmark case'}
+              className="shrink-0 self-start rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <BookmarkIcon className={`size-5 ${saved ? 'fill-current text-foreground' : ''}`} />
+            </button>
           </div>
 
           {/* Token info strip */}

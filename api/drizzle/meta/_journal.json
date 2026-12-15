@@ -15,6 +15,13 @@
       "when": 1797347048384,
       "tag": "0001_chemical_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797348514938,
+      "tag": "0002_clean_stingray",
+      "breakpoints": true
     }
   ]
 }

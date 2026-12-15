@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { fmtTime, short } from '@/lib/api';
 import { useCaseStore } from '@/lib/store';
-import { getSavedIds, toggleSaved } from '@/lib/bookmarks';
+import { fetchSavedIds, saveCase, unsaveCase } from '@/lib/bookmarks';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type CaseKind = 'Rug' | 'Theft' | 'Actor';
@@ -43,9 +43,21 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
   const [filter, setFilter] = useState<'All' | CaseKind>('All');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [savedIds, setSavedIds] = useState<string[]>(() => getSavedIds());
+  const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => { loadCases(); }, [loadCases]);
+  useEffect(() => {
+    let alive = true;
+    fetchSavedIds().then((ids) => { if (alive) setSavedIds(ids); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  function toggleSaved(id: string) {
+    const was = savedIds.includes(id);
+    setSavedIds((prev) => (was ? prev.filter((x) => x !== id) : [id, ...prev]));
+    const p = was ? unsaveCase(id) : saveCase(id);
+    p.catch(() => setSavedIds((prev) => (was ? [id, ...prev] : prev.filter((x) => x !== id))));
+  }
 
   const all: UnifiedCase[] = useMemo(() => cases.map((c) => ({
       id: c.id,
@@ -157,11 +169,11 @@ export default function CasesPage({ onOpenCase }: { onOpenCase: (id: string) => 
               aria-label={savedIds.includes(c.id) ? 'Remove bookmark' : 'Bookmark case'}
               title={savedIds.includes(c.id) ? 'Remove bookmark' : 'Bookmark case'}
               className="flex w-8 shrink-0 items-center justify-center rounded-full p-1.5 text-muted-foreground transition-colors hover:text-foreground"
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSavedIds(toggleSaved(c.id)); }}
+              onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleSaved(c.id); }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault(); e.stopPropagation();
-                  setSavedIds(toggleSaved(c.id));
+                  toggleSaved(c.id);
                 }
               }}
             >

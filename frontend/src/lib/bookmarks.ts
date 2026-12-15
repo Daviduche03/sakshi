@@ -1,30 +1,29 @@
-const KEY = 'sakshi:saved';
+/**
+ * Per-user saved cases (bookmarks), stored server-side keyed by the
+ * logged-in user (saved_cases table) — synced across browsers/devices.
+ * Replaces the old browser-local localStorage list.
+ */
 
-/** Saved case ids, most recently bookmarked first. */
-export function getSavedIds(): string[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((x): x is string => typeof x === 'string');
-  } catch {
-    return [];
-  }
+async function req<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, { credentials: 'include', ...init });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((json as any).error ?? `request failed (${res.status})`);
+  return json as T;
 }
 
-export function isSaved(id: string): boolean {
-  return getSavedIds().includes(id);
+export async function fetchSavedIds(): Promise<string[]> {
+  const out = await req<{ savedCases: { caseId: string }[] }>('/api/me/saved');
+  return out.savedCases.map((s) => s.caseId);
 }
 
-/** Toggles a case id and returns the updated saved list. */
-export function toggleSaved(id: string): string[] {
-  const ids = getSavedIds();
-  const next = ids.includes(id) ? ids.filter((x) => x !== id) : [id, ...ids];
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // storage unavailable (private mode etc.) — still return the new list
-  }
-  return next;
+export async function saveCase(caseId: string): Promise<void> {
+  await req('/api/me/saved', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ caseId }),
+  });
+}
+
+export async function unsaveCase(caseId: string): Promise<void> {
+  await req(`/api/me/saved/${encodeURIComponent(caseId)}`, { method: 'DELETE' });
 }

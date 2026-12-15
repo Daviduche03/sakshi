@@ -4,6 +4,7 @@ import {
   integer,
   real,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
 /**
@@ -255,4 +256,27 @@ export const sessions = sqliteTable(
     createdAt: createdAt('created_at'),
   },
   (t) => [index('sessions_user').on(t.userId)],
+);
+
+/**
+ * Per-user saved cases (bookmarks). Scoped by user_id so each operator's
+ * Saved list is their own, synced across browsers/devices. Unique per
+ * (user, case); deleting the user or the case cascades.
+ */
+export const savedCases = sqliteTable(
+  'saved_cases',
+  {
+    id: uuid(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    caseId: text('case_id')
+      .notNull()
+      .references(() => cases.id, { onDelete: 'cascade' }),
+    createdAt: createdAt('created_at'),
+  },
+  (t) => [
+    uniqueIndex('saved_cases_user_case').on(t.userId, t.caseId),
+    index('saved_cases_user').on(t.userId),
+  ],
 );

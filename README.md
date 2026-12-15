@@ -145,7 +145,7 @@ works:
 - **Watcher** (`/watcher`) — service status (CoinGecko/AI/database/Firecrawl
   health and case counts) plus a button to run one watcher cycle manually.
 - **Saved** (`/saved`) — cases bookmarked from the Cases list, stored in the
-  browser's localStorage (`sakshi:saved`); not synced server-side.
+  per-user bookmarks stored server-side (`saved_cases` table), synced across devices.
 - **Chat panel** — right-side panel (design preserved). It streams answers
   token-by-token over SSE (`POST /api/chat`), shows the agent's reasoning/tool
   steps live above each answer, and renders generative UI widgets inline: case
