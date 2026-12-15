@@ -293,7 +293,7 @@ casesRouter.post('/cases', async (req, res) => {
             } catch {}
           }
           const title = subjectType === 'wallet'
-            ? `${subjectId.slice(0, 6)}… wallet profile`
+            ? `${subjectId.slice(0, 6)}…${subjectId.slice(-4)}`
             : report.summary?.topExtractor
               ? `${Number(report.summary.totalSolExtracted).toFixed(2)} SOL extracted · top ${report.summary.topExtractor.address.slice(0, 6)}… (+${Number(report.summary.topExtractor.solDelta).toFixed(2)})`
               : 'Transaction trace';

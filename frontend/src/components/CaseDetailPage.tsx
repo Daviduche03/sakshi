@@ -259,7 +259,7 @@ export default function CaseDetailPage({
                 </div>
               ) : (
                 <>
-                  {c.headline && <p className="mt-3 text-base font-medium">{c.headline}</p>}
+                  {c.headline && c.subjectType !== 'wallet' && <p className="mt-3 text-base font-medium">{c.headline}</p>}
                   {c.summary && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{cleanFindingText(S(c.summary))}</p>}
                 </>
               )}
